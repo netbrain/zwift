@@ -124,4 +124,6 @@ COPY --chmod=755 zwift-auth.sh /bin/zwift-auth
 # hadolint ignore=DL3022 # https://github.com/hadolint/hadolint/issues/830
 COPY --from=launcher ZwiftLauncher.exe /bin/ZwiftLauncher.exe
 
+USER user
+
 ENTRYPOINT ["entrypoint"]
