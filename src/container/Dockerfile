@@ -22,7 +22,6 @@ ARG WINETRICKS_CHECKSUM=672a1ff4442e8691a3ffc0e6860137e201a1d1227e9b3044245f1731
 # - cabextract for winetricks
 # - curl used in zwift authentication script
 # - gamemode for freedesktop screensaver inhibit
-# - gosu for invoking scripts in entrypoint
 # - gpg for dearmoring winehq key
 # - gstreamer1.0-libav gstreamer1.0-plugins-bad for h264 decoding in video routes (wine h264 decoder needs h264parse)
 # - libdecor for wayland client-side window decorations
@@ -43,7 +42,6 @@ RUN dpkg --add-architecture i386 \
         cabextract \
         curl \
         gamemode libgamemode0:i386 libgamemodeauto0:i386 \
-        gosu \
         gpg \
         gstreamer1.0-libav gstreamer1.0-plugins-bad \
         libdecor-0-0 libdecor-0-plugin-1-gtk \
@@ -99,6 +97,7 @@ COPY pulse-client.conf /etc/pulse/client.conf
 
 # Create passwordless user
 RUN useradd --create-home --shell /bin/bash user
+USER user
 
 FROM wine-base
 
@@ -123,7 +122,5 @@ COPY --chmod=755 zwift-auth.sh /bin/zwift-auth
 
 # hadolint ignore=DL3022 # https://github.com/hadolint/hadolint/issues/830
 COPY --from=launcher ZwiftLauncher.exe /bin/ZwiftLauncher.exe
-
-USER user
 
 ENTRYPOINT ["entrypoint"]
