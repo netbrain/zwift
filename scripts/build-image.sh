@@ -61,6 +61,12 @@ fi
 ###############################
 ##### Basic configuration #####
 
+# Create array for build arguments
+declare -a build_args=(
+    --tag "${BUILD_NAME}"
+    --build-context "launcher=${LAUNCHER_DIR}"
+)
+
 # Create array for container arguments
 declare -a container_args=(
     -it
@@ -79,6 +85,11 @@ declare -a container_args=(
 # Initialize user ids
 if [[ ${CONTAINER_TOOL} == "podman" ]]; then
     container_args+=(--userns "keep-id:uid=1000,gid=1000")
+else
+    build_args+=(
+        --build-arg USER_UID="${UID}"
+        --build-arg USER_GID="$(id -g)"
+    )
 fi
 
 # Configure window manager
@@ -133,7 +144,7 @@ cleanup() {
 trap cleanup EXIT
 
 msgbox info "Building image ${IMAGE}"
-if ${CONTAINER_TOOL} build --build-context "launcher=${LAUNCHER_DIR}" -t "${BUILD_NAME}" "${SOURCE_DIR}/container/"; then
+if ${CONTAINER_TOOL} build "${build_args[@]}" "${SOURCE_DIR}/container/"; then
     msgbox ok "Successfully built image ${IMAGE}"
 else
     msgbox error "Failed to build image! 😭"
