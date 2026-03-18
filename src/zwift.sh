@@ -539,8 +539,8 @@ if [[ ${CONTAINER_TOOL} == "podman" ]]; then
 else
     # With docker we have to manually remap the container user to the host user
 
-    container_image="netbrain/zwift"
-    container_image_version="remapped_user_${host_uid}_${host_gid}"
+    container_image="${IMAGE#docker.io/}"
+    container_image_version="uid_${host_uid}_gid_${host_gid}"
 
     msgbox info "Remapping container user to host user"
     if remap_build_required "${container_image}:${container_image_version}"; then
