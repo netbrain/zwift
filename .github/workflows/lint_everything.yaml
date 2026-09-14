@@ -146,7 +146,7 @@ jobs:
       shell: bash
       run: |
         cd tests/nix-flake
-        nix build --no-write-lock-file --dry-run
+        nix build --no-write-lock-file --dry-run .#default .#fhs
   nix-flake-check-develop:
     name: Nix Flake - Try to run nix develop
     runs-on: ubuntu-26.04

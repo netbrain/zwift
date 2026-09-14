@@ -50,6 +50,8 @@
         paths = devTools;
       };
 
+      zwift-fhs = import ./nix/zwift-fhs-package.nix { inherit pkgs; };
+
       zwift-container = import ./nix/zwift-container-package.nix { inherit pkgs; };
       nixosModule = import ./nix/module.nix;
     in
@@ -64,7 +66,10 @@
       };
 
       packages.${system} = {
-        inherit zwift-container;
+        inherit
+          zwift-fhs
+          zwift-container
+          ;
         devtools = devToolsEnv;
         default = zwift-container;
       };

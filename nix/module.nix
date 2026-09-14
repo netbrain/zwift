@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  options,
   pkgs,
   ...
 }:
@@ -12,11 +13,58 @@ let
     types
     mkIf
     ;
+
   wrapContainerPackage = args: import ./zwift-container-package.nix ({ inherit pkgs; } // args);
+  wrapFhsPackage = args: import ./zwift-fhs-package.nix ({ inherit pkgs; } // args);
+
+  isFhs = cfg.backend == "fhs";
+  isUnset = name: options.programs.zwift.${name}.highestPrio == (lib.mkOptionDefault null).priority;
+
+  containerOnly = [
+    "containerTool"
+    "image"
+    "version"
+    "deferredUpdate"
+    "dontUpdate"
+    "dontClean"
+    "dryRun"
+    "interactive"
+    "containerExtraArgs"
+    "networking"
+    "vgaDeviceFlag"
+    "privilegedContainer"
+    "disableBluetooth"
+    "zwiftUsername"
+    "zwiftPassword"
+    "zwiftWorkoutDir"
+    "zwiftActivityDir"
+    "zwiftLogDir"
+    "zwiftScreenshotsDir"
+    "zwiftOverrideGraphics"
+    "zwiftOverrideResolution"
+    "zwiftFg"
+    "zwiftNoGameMode"
+    "wineExperimentalWayland"
+    "wineDisableEgl"
+  ];
+
+  fhsOnly = [ "winePrefix" ];
 in
 {
   options.programs.zwift = {
     enable = mkEnableOption "Zwift on Linux";
+
+    backend = mkOption {
+      type = types.enum [
+        "container"
+        "fhs"
+      ];
+      default = "container";
+      description = ''
+        How to run Zwift: "container" runs Zwift in a container, "fhs" runs
+        Zwift natively with Wine in an FHS environment.
+      '';
+    };
 
     containerTool = mkOption {
       type = types.enum [
@@ -160,7 +208,10 @@ in
     zwiftNoGameMode = mkOption {
       type = types.bool;
       default = false;
-      description = "Disable GameMode integration.";
+      description = ''
+        Disable GameMode integration.
+        Note that GameMode is currently not supported with backend = "fhs".
+      '';
     };
 
     wineExperimentalWayland = mkOption {
@@ -173,6 +224,14 @@ in
       type = types.bool;
       default = false;
       description = "Use GLX instead of EGL in Wine.";
+    };
+
+    winePrefix = mkOption {
+      type = types.str;
+      default = "";
+      description = ''
+        Custom Wine prefix directory. Defaults to ~/.wine-zwift if not specified.
+      '';
     };
 
     debug = mkOption {
@@ -189,44 +248,66 @@ in
         "3"
       ];
       default = "1";
+      description = "Verbosity level.";
     };
   };
 
   config = mkIf cfg.enable {
-    virtualisation.podman.enable = lib.mkDefault (cfg.containerTool == "podman");
-    virtualisation.docker.enable = lib.mkDefault (cfg.containerTool == "docker");
+    assertions =
+      map (name: {
+        assertion = !isFhs || isUnset name;
+        message = "programs.zwift.${name} is not supported with backend = \"fhs\".";
+      }) containerOnly
+      ++ map (name: {
+        assertion = isFhs || isUnset name;
+        message = "programs.zwift.${name} is only supported with backend = \"fhs\".";
+      }) fhsOnly;
 
-    environment.systemPackages = [
-      (wrapContainerPackage {
-        inherit (cfg)
-          image
-          containerTool
-          containerExtraArgs
-          zwiftUsername
-          zwiftPassword
-          zwiftWorkoutDir
-          zwiftActivityDir
-          zwiftLogDir
-          zwiftScreenshotsDir
-          zwiftOverrideResolution
-          networking
-          vgaDeviceFlag
-          ;
-        tag = cfg.version;
-        deferredUpdate = if cfg.deferredUpdate then "1" else "";
-        dontUpdate = if cfg.dontUpdate then "1" else "";
-        dontClean = if cfg.dontClean then "1" else "";
-        dryRun = if cfg.dryRun then "1" else "";
-        interactive = if cfg.interactive then "1" else "";
-        zwiftOverrideGraphics = if cfg.zwiftOverrideGraphics then "1" else "";
-        zwiftFg = if cfg.zwiftFg then "1" else "";
-        zwiftNoGameMode = if cfg.zwiftNoGameMode then "1" else "";
-        wineExperimentalWayland = if cfg.wineExperimentalWayland then "1" else "";
-        wineDisableEgl = if cfg.wineDisableEgl then "1" else "";
-        debug = if cfg.debug then "1" else "";
-        privilegedContainer = if cfg.privilegedContainer then "1" else "";
-        disableBluetooth = if cfg.disableBluetooth then "1" else "";
-      })
-    ];
+    virtualisation.podman.enable = lib.mkDefault (cfg.backend == "container" && cfg.containerTool == "podman");
+    virtualisation.docker.enable = lib.mkDefault (cfg.backend == "container" && cfg.containerTool == "docker");
+
+    environment.systemPackages =
+      if isFhs then
+        [
+          (wrapFhsPackage {
+            inherit (cfg) winePrefix;
+            debug = if cfg.debug then "1" else "";
+            verbosity = cfg.verbosity;
+          })
+        ]
+      else
+        [
+          (wrapContainerPackage {
+            inherit (cfg)
+              image
+              containerTool
+              containerExtraArgs
+              zwiftUsername
+              zwiftPassword
+              zwiftWorkoutDir
+              zwiftActivityDir
+              zwiftLogDir
+              zwiftScreenshotsDir
+              zwiftOverrideResolution
+              networking
+              vgaDeviceFlag
+              verbosity
+              ;
+            tag = cfg.version;
+            deferredUpdate = if cfg.deferredUpdate then "1" else "";
+            dontUpdate = if cfg.dontUpdate then "1" else "";
+            dontClean = if cfg.dontClean then "1" else "";
+            dryRun = if cfg.dryRun then "1" else "";
+            interactive = if cfg.interactive then "1" else "";
+            zwiftOverrideGraphics = if cfg.zwiftOverrideGraphics then "1" else "";
+            zwiftFg = if cfg.zwiftFg then "1" else "";
+            zwiftNoGameMode = if cfg.zwiftNoGameMode then "1" else "";
+            wineExperimentalWayland = if cfg.wineExperimentalWayland then "1" else "";
+            wineDisableEgl = if cfg.wineDisableEgl then "1" else "";
+            debug = if cfg.debug then "1" else "";
+            privilegedContainer = if cfg.privilegedContainer then "1" else "";
+            disableBluetooth = if cfg.disableBluetooth then "1" else "";
+          })
+        ];
   };
 }
