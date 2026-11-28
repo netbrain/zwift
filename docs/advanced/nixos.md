@@ -68,6 +68,8 @@ environment variables in camelCase:
     zwiftFg = false;
     # Disable Linux GameMode if true
     zwiftNoGameMode = false;
+    # Disable Zwift video screenshots if true (they can leak memory)
+    zwiftNoVideoCapture = false;
     # Enable Wine's experimental Wayland support if using Wayland
     wineExperimentalWayland = false;
     # Use GLX instead of EGL for OpenGL in Wine

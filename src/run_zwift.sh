@@ -27,6 +27,7 @@ readonly ZWIFT_USERNAME="${ZWIFT_USERNAME:-}"
 readonly ZWIFT_PASSWORD="${ZWIFT_PASSWORD:-}"
 readonly ZWIFT_OVERRIDE_RESOLUTION="${ZWIFT_OVERRIDE_RESOLUTION:-}"
 readonly ZWIFT_NO_GAMEMODE="${ZWIFT_NO_GAMEMODE:-0}"
+readonly ZWIFT_NO_VIDEO_CAPTURE="${ZWIFT_NO_VIDEO_CAPTURE:-0}"
 readonly ZWIFT_DATA_DIR="${ZWIFT_DATA_DIR:?}"
 readonly ZWIFT_INSTALL_DIR="${ZWIFT_INSTALL_DIR:?}"
 readonly ZWIFT_OLD_DATA_DIR="${WINE_USER_HOME:?}/Documents/Zwift"
@@ -137,6 +138,20 @@ if [[ -n ${ZWIFT_OVERRIDE_RESOLUTION} ]]; then
         echo "${updated_prefs}" > "${ZWIFT_PREFS_FILE}"
     else
         msgbox warning "Preferences file does not exist yet. Resolution ${ZWIFT_OVERRIDE_RESOLUTION} cannot be set."
+    fi
+fi
+
+# Video screenshots leak memory under wine until the system runs out of RAM (issue #438)
+if [[ ${ZWIFT_NO_VIDEO_CAPTURE} -eq 1 ]]; then
+    if [[ -f ${ZWIFT_PREFS_FILE} ]] && grep -q "<VIDEO_CAPTURE_ENABLED>" "${ZWIFT_PREFS_FILE}"; then
+        msgbox info "Disabling zwift video screenshots."
+        updated_prefs="$(awk '{
+            gsub(/<VIDEO_CAPTURE_ENABLED>[^<]*<\/VIDEO_CAPTURE_ENABLED>/,
+                 "<VIDEO_CAPTURE_ENABLED>0</VIDEO_CAPTURE_ENABLED>")
+        } 1' "${ZWIFT_PREFS_FILE}")"
+        echo "${updated_prefs}" > "${ZWIFT_PREFS_FILE}"
+    else
+        msgbox warning "Video screenshots setting not found in preferences file. Disable Video Screenshots in the Zwift settings."
     fi
 fi
 

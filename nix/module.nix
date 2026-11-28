@@ -163,6 +163,12 @@ in
       description = "Disable GameMode integration.";
     };
 
+    zwiftNoVideoCapture = mkOption {
+      type = types.bool;
+      default = false;
+      description = "Disable Zwift video screenshots.";
+    };
+
     wineExperimentalWayland = mkOption {
       type = types.bool;
       default = false;
@@ -221,6 +227,7 @@ in
         zwiftOverrideGraphics = if cfg.zwiftOverrideGraphics then "1" else "";
         zwiftFg = if cfg.zwiftFg then "1" else "";
         zwiftNoGameMode = if cfg.zwiftNoGameMode then "1" else "";
+        zwiftNoVideoCapture = if cfg.zwiftNoVideoCapture then "1" else "";
         wineExperimentalWayland = if cfg.wineExperimentalWayland then "1" else "";
         wineDisableEgl = if cfg.wineDisableEgl then "1" else "";
         debug = if cfg.debug then "1" else "";

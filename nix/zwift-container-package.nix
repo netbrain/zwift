@@ -19,6 +19,7 @@
   zwiftOverrideResolution ? "",
   zwiftFg ? "",
   zwiftNoGameMode ? "",
+  zwiftNoVideoCapture ? "",
   wineExperimentalWayland ? "",
   wineDisableEgl ? "",
   networking ? "",
@@ -60,6 +61,9 @@ let
     ) "export ZWIFT_OVERRIDE_RESOLUTION='${zwiftOverrideResolution}'"}
     ${pkgs.lib.optionalString (zwiftFg != "") "export ZWIFT_FG=${zwiftFg}"}
     ${pkgs.lib.optionalString (zwiftNoGameMode != "") "export ZWIFT_NO_GAMEMODE=${zwiftNoGameMode}"}
+    ${pkgs.lib.optionalString (
+      zwiftNoVideoCapture != ""
+    ) "export ZWIFT_NO_VIDEO_CAPTURE=${zwiftNoVideoCapture}"}
     ${pkgs.lib.optionalString (
       wineExperimentalWayland != ""
     ) "export WINE_EXPERIMENTAL_WAYLAND=${wineExperimentalWayland}"}

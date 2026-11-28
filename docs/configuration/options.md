@@ -78,6 +78,7 @@ These environment variables can be used to alter the execution of the zwift bash
 | [`ZWIFT_OVERRIDE_RESOLUTION`](#zwift_override_resolution) |                            | If set, change the game resolution                  |
 | [`ZWIFT_FG`](#zwift_fg)                                   | `0`                        | If set to `1`, run the container in the foreground  |
 | [`ZWIFT_NO_GAMEMODE`](#zwift_no_gamemode)                 | `0`                        | If set to `1`, don't run game mode                  |
+| [`ZWIFT_NO_VIDEO_CAPTURE`](#zwift_no_video_capture)       | `0`                        | If set to `1`, disable video screenshots            |
 | [`WINE_EXPERIMENTAL_WAYLAND`](#wine_experimental_wayland) | `0`                        | If set to `1`, use native Wayland                   |
 | [`WINE_DISABLE_EGL`](#wine_disable_egl)                   | `0`                        | If set to `1`, use GLX instead of EGL               |
 | [`NETWORKING`](#networking)                               | `bridge`                   | Sets the type of container networking to use        |
@@ -644,6 +645,26 @@ If set to `1`, don't use game mode.
 
 {: .note }
 Disabling game mode could result in reduced performance and screen saver issues.
+
+---
+
+### `ZWIFT_NO_VIDEO_CAPTURE`
+
+See also [Video Screenshots Crash](../../troubleshooting/video-screenshots).
+
+If set to `1`, turn off the Zwift **Video Screenshots** setting before Zwift starts. Under wine this feature can leak memory
+until the system runs out of RAM and freezes.
+
+| Item              | Description                                 |
+|:------------------|:--------------------------------------------|
+| Allowed values    | `0` - Don't change the setting.             |
+|                   | `1` - Turn off video screenshots.           |
+| Default value     | `0`                                         |
+| Commandline usage | `ZWIFT_NO_VIDEO_CAPTURE="1" zwift`          |
+| Config file usage | `ZWIFT_NO_VIDEO_CAPTURE="1"`                |
+
+{: .note }
+This option requires that the `prefs.xml` file exists. Launch Zwift at least once before using this option.
 
 ---
 
