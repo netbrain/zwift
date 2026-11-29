@@ -92,7 +92,7 @@ jobs:
     - name: Checkout repository code
       uses: actions/checkout@v7
     - name: Install nix
-      uses: cachix/install-nix-action@v31
+      uses: cachix/install-nix-action@v32
     - name: Install nix language tools
       run: nix profile add github:oxalica/nil
     - name: Check nix flake for errors
@@ -104,7 +104,7 @@ jobs:
     - name: Checkout repository code
       uses: actions/checkout@v7
     - name: Install nix
-      uses: cachix/install-nix-action@v31
+      uses: cachix/install-nix-action@v32
     - name: Install nix language tools
       run: nix profile add github:nixos/nixfmt nixpkgs#nixfmt-tree
     - name: Check if nix flake is formatted
@@ -116,7 +116,7 @@ jobs:
     - name: Checkout repository code
       uses: actions/checkout@v7
     - name: Install nix
-      uses: cachix/install-nix-action@v31
+      uses: cachix/install-nix-action@v32
     - name: Build nix flake
       run: |
         cd tests/nix-flake
@@ -128,7 +128,7 @@ jobs:
     - name: Checkout repository code
       uses: actions/checkout@v7
     - name: Install nix
-      uses: cachix/install-nix-action@v31
+      uses: cachix/install-nix-action@v32
     - name: Check nix flake
       run: nix flake check
     - name: Check nix develop
