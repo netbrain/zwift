@@ -14,7 +14,6 @@
       "packages": "nil,nixfmt,nixfmt-tree",
       "extraNixConfig": "experimental-features = nix-command flakes"
     },
-    "ghcr.io/devcontainers-extra/features/actionlint": {},
     "ghcr.io/devcontainers-extra/features/shellcheck": {},
     "ghcr.io/devcontainers-extra/features/shfmt": {},
     "ghcr.io/devcontainers-extra/features/yamllint": {},
@@ -26,7 +25,6 @@
     "ghcr.io/devcontainers/features/go",
     "ghcr.io/devcontainers/features/node",
     "ghcr.io/devcontainers/features/nix",
-    "ghcr.io/devcontainers-extra/features/actionlint",
     "ghcr.io/devcontainers-extra/features/shellcheck",
     "ghcr.io/devcontainers-extra/features/shfmt",
     "ghcr.io/devcontainers-extra/features/yamllint",

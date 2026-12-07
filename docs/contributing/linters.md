@@ -26,7 +26,7 @@ foo@bar:~$ hadolint src/Dockerfile
 #### GitHub Actions
 
 ```console
-foo@bar:~$ actionlint
+foo@bar:~$ jactionlint
 ```
 
 #### Markdown

@@ -63,6 +63,8 @@ jobs:
       uses: actions/checkout@v7
     - name: Check github actions for errors
       uses: devops-actions/actionlint@1127887bc5b38beddaafc906b5f293430ef6d255
+      with:
+        profile: ''
   markdown-lint:
     name: Markdown - Lint with markdownlint
     runs-on: ubuntu-latest

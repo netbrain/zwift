@@ -46,7 +46,7 @@
 
           # GitHub
           gh
-          actionlint
+          jactionlint
 
           # YAML
           yamllint

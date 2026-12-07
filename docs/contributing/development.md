@@ -54,7 +54,7 @@ The development shell includes all tools used in CI:
 | `hadolint`          | Dockerfile linting              |
 | `markdownlint-cli2` | Markdown linting                |
 | `cspell`            | Spell checking                  |
-| `actionlint`        | GitHub Actions workflow linting |
+| `jactionlint`       | GitHub Actions workflow linting |
 | `yamllint`          | YAML linting                    |
 | `podman`            | Container runtime               |
 | `gh`                | GitHub CLI                      |
