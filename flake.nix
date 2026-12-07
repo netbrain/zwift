@@ -33,6 +33,7 @@
         podman
 
         # GitHub
+        dependabot-cli
         gh
         jactionlint
 
