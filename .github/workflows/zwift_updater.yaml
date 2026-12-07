@@ -22,9 +22,11 @@ jobs:
         username: ${{ secrets.DOCKERHUB_USERNAME }}
         password: ${{ secrets.DOCKERHUB_TOKEN }}
     - name: Install dependencies
+      shell: bash
       run: sudo apt-get install -y x11-xserver-utils x11-apps
     - uses: netbrain/free-disk-space-action@v0.0.1
     - name: Check for zwift update
+      shell: bash
       run: |
         export DISPLAY=":99"
 

@@ -19,8 +19,10 @@ jobs:
     - name: Checkout repository code
       uses: actions/checkout@v7
     - name: Install bash language tools
+      shell: bash
       run: sudo apt-get install -y shellcheck
     - name: Check bash scripts for errors and warnings
+      shell: bash
       run: find . -path ./.git -prune -o -name "*.sh" -exec shellcheck {} +
   bash-check-formatted:
     name: Bash - Check formatting with shfmt
@@ -35,8 +37,10 @@ jobs:
         go-version: '>=1.23'
         cache: false
     - name: Install bash language tools
+      shell: bash
       run: go install mvdan.cc/sh/v3/cmd/shfmt@latest
     - name: Check if bash scripts are formatted
+      shell: bash
       run: shfmt -d .
   dockerfile-check-build:
     name: Dockerfile - Check with docker buildx
@@ -109,8 +113,10 @@ jobs:
     - name: Install nix
       uses: cachix/install-nix-action@v32
     - name: Install nix language tools
+      shell: bash
       run: nix profile add github:oxalica/nil
     - name: Check nix flake for errors
+      shell: bash
       run: nil diagnostics -- *.nix
   nix-flake-check-formatted:
     name: Nix Flake - Check formatting with nixfmt
@@ -122,8 +128,10 @@ jobs:
     - name: Install nix
       uses: cachix/install-nix-action@v32
     - name: Install nix language tools
+      shell: bash
       run: nix profile add github:nixos/nixfmt nixpkgs#nixfmt-tree
     - name: Check if nix flake is formatted
+      shell: bash
       run: treefmt -f nixfmt --ci
   nix-flake-check-build:
     name: Nix Flake - Try to build flake
@@ -135,6 +143,7 @@ jobs:
     - name: Install nix
       uses: cachix/install-nix-action@v32
     - name: Build nix flake
+      shell: bash
       run: |
         cd tests/nix-flake
         nix build --no-write-lock-file --dry-run
@@ -148,8 +157,10 @@ jobs:
     - name: Install nix
       uses: cachix/install-nix-action@v32
     - name: Check nix flake
+      shell: bash
       run: nix flake check
     - name: Check nix develop
+      shell: bash
       run: nix develop -c true
   yaml-lint:
     name: Yaml - Lint with yamllint
@@ -159,6 +170,8 @@ jobs:
     - name: Checkout repository code
       uses: actions/checkout@v7
     - name: Install yamllint
+      shell: bash
       run: sudo apt-get install -y yamllint
     - name: Check yaml files for errors
+      shell: bash
       run: yamllint .

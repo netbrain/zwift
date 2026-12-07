@@ -25,6 +25,7 @@ jobs:
     - name: Checkout
       uses: actions/checkout@v7
     - name: Get latest zwift container and diff script files
+      shell: bash
       run: |
         docker pull netbrain/zwift:latest
         docker create --name zwift-push netbrain/zwift:latest
