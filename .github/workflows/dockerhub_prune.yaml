@@ -14,10 +14,13 @@ jobs:
     if: ${{ github.repository == 'netbrain/zwift' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 5
+    environment:
+      name: dockerhub
+      deployment: false
     env:
       REPO: netbrain/zwift
       MAX_AGE_DAYS: 365
-      USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
       PASSWORD: ${{ secrets.DOCKERHUB_TOKEN }}
     steps:
     - name: Prune old Docker Hub tags
