@@ -71,6 +71,18 @@
     return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
   }
 
+  function readingProgress(scrollY, max) {
+    if (max < 1) return 1;
+
+    // Safari can stop a few pixels short of the calculated maximum at the
+    // bottom of a long page. Snap the final small distance to 100% so the
+    // last segment is activated with the progress display.
+    var endTolerance = Math.min(24, Math.max(2, max * 0.01));
+    if (max - scrollY <= endTolerance) return 1;
+
+    return Math.min(1, Math.max(0, scrollY / max));
+  }
+
   function headingLabel(h) {
     // Strip the anchor link that just-the-docs injects and the spec card badges.
     var clone = h.cloneNode(true);
@@ -177,7 +189,7 @@
     function update() {
       // A page that fits in the window is ridden as soon as it opens.
       var max = document.documentElement.scrollHeight - window.innerHeight;
-      var p = max < 1 ? 1 : Math.min(1, Math.max(0, window.scrollY / max));
+      var p = readingProgress(window.scrollY, max);
       clip.setAttribute('width', p * W);
       rider.style.left = p * 100 + '%';
       rider.style.top = (1 - (elevation[Math.round(p * N)] || 0)) * 100 + '%';
