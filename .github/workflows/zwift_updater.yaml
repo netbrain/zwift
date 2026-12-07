@@ -10,6 +10,7 @@ concurrency:
   group: zwift-container-image
 jobs:
   zwift_updater:
+    name: Update Zwift
     if: github.repository == 'netbrain/zwift'
     runs-on: ubuntu-22.04
     timeout-minutes: 360

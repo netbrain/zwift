@@ -15,6 +15,7 @@ concurrency:
   group: zwift-container-image
 jobs:
   zwift_build:
+    name: Build from scratch
     if: github.repository == 'netbrain/zwift'
     runs-on: ubuntu-22.04
     timeout-minutes: 60
