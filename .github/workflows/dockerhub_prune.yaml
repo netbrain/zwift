@@ -10,6 +10,7 @@ jobs:
     name: Prune old tags
     if: github.repository == 'netbrain/zwift'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     env:
       REPO: netbrain/zwift
       MAX_AGE_DAYS: 365

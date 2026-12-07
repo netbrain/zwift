@@ -17,6 +17,7 @@ jobs:
   build:
     name: Build documentation site
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     defaults:
       run:
         working-directory: docs
@@ -47,6 +48,7 @@ jobs:
     name: Deploy documentation site
     runs-on: ubuntu-latest
     needs: build
+    timeout-minutes: 5
     permissions:
       pages: write # to deploy to pages
       id-token: write # to verify the deployment originates from an appropriate source

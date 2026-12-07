@@ -10,6 +10,7 @@ jobs:
     name: Update sponsors list
     if: github.repository == 'netbrain/zwift'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: write # modify the README.md file
     steps:

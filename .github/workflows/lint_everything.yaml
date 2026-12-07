@@ -11,6 +11,7 @@ jobs:
   bash-lint:
     name: Bash - Lint with shellcheck
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
     - name: Checkout repository code
       uses: actions/checkout@v7
@@ -21,6 +22,7 @@ jobs:
   bash-check-formatted:
     name: Bash - Check formatting with shfmt
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
     - name: Checkout repository code
       uses: actions/checkout@v7
@@ -36,6 +38,7 @@ jobs:
   dockerfile-check-build:
     name: Dockerfile - Check with docker buildx
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
     - name: Checkout repository code
       uses: actions/checkout@v7
@@ -49,6 +52,7 @@ jobs:
   dockerfile-lint:
     name: Dockerfile - Lint with hadolint
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
     - name: Checkout repository code
       uses: actions/checkout@v7
@@ -60,6 +64,7 @@ jobs:
   github-actions-lint:
     name: Github Actions - Lint with actionlint
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
     - name: Checkout repository code
       uses: actions/checkout@v7
@@ -70,6 +75,7 @@ jobs:
   markdown-lint:
     name: Markdown - Lint with markdownlint
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
     - name: Checkout repository code
       uses: actions/checkout@v7
@@ -81,6 +87,7 @@ jobs:
   markdown-spellcheck:
     name: Markdown - Spellcheck with cspell
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
     - name: Checkout repository code
       uses: actions/checkout@v7
@@ -92,6 +99,7 @@ jobs:
   nix-flake-lint:
     name: Nix Flake - Lint with nil
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
     - name: Checkout repository code
       uses: actions/checkout@v7
@@ -104,6 +112,7 @@ jobs:
   nix-flake-check-formatted:
     name: Nix Flake - Check formatting with nixfmt
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
     - name: Checkout repository code
       uses: actions/checkout@v7
@@ -116,6 +125,7 @@ jobs:
   nix-flake-check-build:
     name: Nix Flake - Try to build flake
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
     - name: Checkout repository code
       uses: actions/checkout@v7
@@ -128,6 +138,7 @@ jobs:
   nix-flake-check-develop:
     name: Nix Flake - Try to run nix develop
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
     - name: Checkout repository code
       uses: actions/checkout@v7
@@ -140,6 +151,7 @@ jobs:
   yaml-lint:
     name: Yaml - Lint with yamllint
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
     - name: Checkout repository code
       uses: actions/checkout@v7
