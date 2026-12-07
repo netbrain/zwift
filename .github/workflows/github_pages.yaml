@@ -37,10 +37,11 @@ jobs:
     - name: Build with Jekyll
       env:
         JEKYLL_ENV: production
+        BASE_PATH: ${{ steps.pages.outputs.base_path }}
       shell: bash
       run: |
         bundle install
-        bundle exec jekyll build --baseurl "${{ steps.pages.outputs.base_path }}"
+        bundle exec jekyll build --baseurl "${BASE_PATH}"
     - name: Upload pages artifact
       uses: actions/upload-pages-artifact@v5
       with:

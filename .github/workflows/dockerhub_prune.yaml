@@ -17,6 +17,8 @@ jobs:
     env:
       REPO: netbrain/zwift
       MAX_AGE_DAYS: 365
+      USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      PASSWORD: ${{ secrets.DOCKERHUB_TOKEN }}
     steps:
     - name: Prune old Docker Hub tags
       shell: bash
@@ -24,7 +26,7 @@ jobs:
         # Authenticate and get JWT token
         token="$(curl -sf -X POST "https://hub.docker.com/v2/users/login" \
             -H "Content-Type: application/json" \
-            -d "{\"username\":\"${{ secrets.DOCKERHUB_USERNAME }}\",\"password\":\"${{ secrets.DOCKERHUB_TOKEN }}\"}" \
+            -d "{\"username\":\"${USERNAME}\",\"password\":\"${PASSWORD}\"}" \
             | jq -r '.token')"
 
         if [[ -z ${token} ]] || [[ ${token} == "null" ]]; then
