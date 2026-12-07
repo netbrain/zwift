@@ -11,7 +11,7 @@ concurrency:
 jobs:
   prune:
     name: Prune old tags
-    if: github.repository == 'netbrain/zwift'
+    if: ${{ github.repository == 'netbrain/zwift' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
