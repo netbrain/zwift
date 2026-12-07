@@ -16,7 +16,7 @@ concurrency:
 jobs:
   build:
     name: Build documentation site
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     defaults:
       run:
@@ -48,7 +48,7 @@ jobs:
         path: docs/_site
   deploy:
     name: Deploy documentation site
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     needs: build
     timeout-minutes: 5
     permissions:

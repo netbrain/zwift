@@ -13,7 +13,7 @@ jobs:
   zwift_push:
     name: Update scripts
     if: ${{ github.repository == 'netbrain/zwift' }}
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 60
     steps:
     - uses: netbrain/free-disk-space-action@3df467d22c8bf53e17b6aaa675d7c1c05a460040 # v0.0.1

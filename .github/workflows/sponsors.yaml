@@ -12,7 +12,7 @@ jobs:
   deploy:
     name: Update sponsors list
     if: ${{ github.repository == 'netbrain/zwift' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
       contents: write # modify the README.md file

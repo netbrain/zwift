@@ -18,7 +18,7 @@ jobs:
   zwift_build:
     name: Build from scratch
     if: ${{ github.repository == 'netbrain/zwift' }}
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 60
     steps:
     - name: Login to Docker Hub
