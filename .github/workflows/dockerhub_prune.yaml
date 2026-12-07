@@ -5,6 +5,9 @@ name: Docker Hub prune
   schedule:
   - cron: 0 0 * * 0 # weekly on Sundays
 permissions: {}
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
 jobs:
   prune:
     name: Prune old tags

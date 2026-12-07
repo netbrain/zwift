@@ -8,6 +8,7 @@ permissions:
   contents: read
 concurrency:
   group: zwift-container-image
+  queue: max
 jobs:
   zwift_updater:
     name: Update Zwift

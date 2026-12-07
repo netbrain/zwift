@@ -5,6 +5,9 @@ name: Generate Sponsors README
   schedule:
   - cron: 30 15 * * 0-6
 permissions: {}
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
 jobs:
   deploy:
     name: Update sponsors list

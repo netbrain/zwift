@@ -11,8 +11,8 @@ name: Build Jekyll site
 permissions:
   contents: read
 concurrency:
-  group: pages
-  cancel-in-progress: true
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
 jobs:
   build:
     name: Build documentation site
