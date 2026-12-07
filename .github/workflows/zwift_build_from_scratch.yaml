@@ -9,6 +9,8 @@ name: Zwift build from scratch
     - master
     paths:
     - src/Dockerfile
+permissions:
+  contents: read
 concurrency:
   group: zwift-container-image
 jobs:

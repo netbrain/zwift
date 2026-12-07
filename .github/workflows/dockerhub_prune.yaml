@@ -4,6 +4,7 @@ name: Docker Hub prune
   workflow_dispatch:
   schedule:
   - cron: 0 0 * * 0 # weekly on Sundays
+permissions: {}
 jobs:
   prune:
     if: github.repository == 'netbrain/zwift'

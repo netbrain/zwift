@@ -4,6 +4,8 @@ name: Zwift updater
   workflow_dispatch:
   schedule:
   - cron: 0 * * * *
+permissions:
+  contents: read
 concurrency:
   group: zwift-container-image
 jobs:

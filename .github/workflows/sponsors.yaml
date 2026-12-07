@@ -4,12 +4,13 @@ name: Generate Sponsors README
   workflow_dispatch:
   schedule:
   - cron: 30 15 * * 0-6
-permissions:
-  contents: write
+permissions: {}
 jobs:
   deploy:
     if: github.repository == 'netbrain/zwift'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # modify the README.md file
     steps:
     - name: Checkout 🛎️
       uses: actions/checkout@v7

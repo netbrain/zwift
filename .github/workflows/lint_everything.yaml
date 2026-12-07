@@ -5,6 +5,8 @@ name: Lint everything
   push:
     branches:
     - master
+permissions:
+  contents: read
 jobs:
   bash-lint:
     name: Bash - Lint with shellcheck

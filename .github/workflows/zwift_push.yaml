@@ -4,6 +4,8 @@ name: Zwift script files updater
   push:
     branches:
     - master
+permissions:
+  contents: read
 concurrency:
   group: zwift-container-image
 jobs:
