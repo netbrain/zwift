@@ -7,28 +7,13 @@
       "installDockerBuildx": true,
       "moby": false
     },
-    "ghcr.io/devcontainers/features/ruby": {},
-    "ghcr.io/devcontainers/features/go": {},
-    "ghcr.io/devcontainers/features/node": {},
     "ghcr.io/devcontainers/features/nix": {
-      "packages": "nil,nixfmt,nixfmt-tree",
       "extraNixConfig": "experimental-features = nix-command flakes"
-    },
-    "ghcr.io/devcontainers-extra/features/shellcheck": {},
-    "ghcr.io/devcontainers-extra/features/shfmt": {},
-    "ghcr.io/devcontainers-extra/features/yamllint": {},
-    "ghcr.io/dhoeric/features/hadolint": {}
+    }
   },
   "overrideFeatureInstallOrder": [
     "ghcr.io/devcontainers/features/docker-in-docker",
-    "ghcr.io/devcontainers/features/ruby",
-    "ghcr.io/devcontainers/features/go",
-    "ghcr.io/devcontainers/features/node",
-    "ghcr.io/devcontainers/features/nix",
-    "ghcr.io/devcontainers-extra/features/shellcheck",
-    "ghcr.io/devcontainers-extra/features/shfmt",
-    "ghcr.io/devcontainers-extra/features/yamllint",
-    "ghcr.io/dhoeric/features/hadolint"
+    "ghcr.io/devcontainers/features/nix"
   ],
   "customizations": {
     "vscode": {
@@ -58,6 +43,9 @@
       }
     }
   },
-  "postCreateCommand": "bash .devcontainer/post-create.sh",
+  "postCreateCommand": "nix profile add --profile .nix-profile .#devtools",
+  "remoteEnv": {
+    "PATH": "${containerEnv:PATH}:${containerWorkspaceFolder}/.nix-profile/bin"
+  },
   "remoteUser": "vscode"
 }

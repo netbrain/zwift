@@ -9,8 +9,47 @@
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
 
-      zwift-container = import ./nix/zwift-container-package.nix { inherit pkgs; };
+      devTools = with pkgs; [
+        # Bash
+        shellcheck
+        shfmt
 
+        # Nix
+        nil
+        nixfmt
+        nixfmt-tree
+
+        # Docker
+        hadolint
+
+        # Markdown
+        markdownlint-cli2
+        cspell
+
+        # Documentation (Jekyll)
+        ruby
+
+        # Container runtime
+        podman
+
+        # GitHub
+        gh
+        jactionlint
+
+        # YAML
+        yamllint
+
+        # Utilities
+        curl
+        jq
+      ];
+
+      devToolsEnv = pkgs.buildEnv {
+        name = "netbrain-zwift-dev-tools";
+        paths = devTools;
+      };
+
+      zwift-container = import ./nix/zwift-container-package.nix { inherit pkgs; };
       nixosModule = import ./nix/module.nix;
     in
     {
@@ -20,45 +59,12 @@
       };
 
       devShells.${system}.default = pkgs.mkShell {
-        packages = with pkgs; [
-          # Bash
-          shellcheck
-          shfmt
-
-          # Nix
-          nil
-          nixfmt
-          nixfmt-tree
-
-          # Docker
-          hadolint
-
-          # Markdown
-          markdownlint-cli2
-          cspell
-
-          # Documentation (Jekyll)
-          ruby
-          bundler
-
-          # Container runtime
-          podman
-
-          # GitHub
-          gh
-          jactionlint
-
-          # YAML
-          yamllint
-
-          # Utilities
-          curl
-          jq
-        ];
+        packages = devTools;
       };
 
       packages.${system} = {
         inherit zwift-container;
+        devtools = devToolsEnv;
         default = zwift-container;
       };
     };
