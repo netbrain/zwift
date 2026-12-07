@@ -37,7 +37,7 @@ jobs:
       run: |
         export DISPLAY=":99"
 
-        version="$(curl -s http://cdn.zwift.com/gameassets/Zwift_Updates_Root/Zwift_ver_cur.xml \
+        version="$(curl -s https://cdn.zwift.com/gameassets/Zwift_Updates_Root/Zwift_ver_cur.xml \
             | grep -oP 'sversion="\K.*?(?=")' | cut -f 1 -d ' ')"
         build_date="$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
 
