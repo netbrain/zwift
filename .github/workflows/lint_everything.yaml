@@ -17,7 +17,7 @@ jobs:
     timeout-minutes: 5
     steps:
     - name: Checkout repository code
-      uses: actions/checkout@v7
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     - name: Install bash language tools
       shell: bash
       run: sudo apt-get install -y shellcheck
@@ -30,9 +30,9 @@ jobs:
     timeout-minutes: 5
     steps:
     - name: Checkout repository code
-      uses: actions/checkout@v7
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     - name: Install Go
-      uses: actions/setup-go@v7
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
       with:
         go-version: '>=1.23'
         cache: false
@@ -48,11 +48,11 @@ jobs:
     timeout-minutes: 5
     steps:
     - name: Checkout repository code
-      uses: actions/checkout@v7
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     - name: Install docker buildx
-      uses: docker/setup-buildx-action@v4
+      uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
     - name: Check Dockerfile for errors
-      uses: docker/build-push-action@v7
+      uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
       with:
         call: check
         file: src/Dockerfile
@@ -62,9 +62,9 @@ jobs:
     timeout-minutes: 5
     steps:
     - name: Checkout repository code
-      uses: actions/checkout@v7
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     - name: Check Dockerfile for errors
-      uses: hadolint/hadolint-action@v3.5.0
+      uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387 # v3.5.0
       with:
         config: .hadolint.yaml
         dockerfile: src/Dockerfile
@@ -74,9 +74,9 @@ jobs:
     timeout-minutes: 5
     steps:
     - name: Checkout repository code
-      uses: actions/checkout@v7
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     - name: Check github actions for errors
-      uses: devops-actions/actionlint@1127887bc5b38beddaafc906b5f293430ef6d255
+      uses: devops-actions/actionlint@1127887bc5b38beddaafc906b5f293430ef6d255 # v2.0.1
       with:
         profile: ''
   markdown-lint:
@@ -85,9 +85,9 @@ jobs:
     timeout-minutes: 5
     steps:
     - name: Checkout repository code
-      uses: actions/checkout@v7
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     - name: Check markdown files for errors
-      uses: DavidAnson/markdownlint-cli2-action@v25
+      uses: DavidAnson/markdownlint-cli2-action@3ce8f712b5d8f31acd8e201be6d97e3d2bb23eb7 # v25.1.0
       with:
         config: .markdownlint-cli2.yaml
         globs: ''
@@ -97,9 +97,9 @@ jobs:
     timeout-minutes: 5
     steps:
     - name: Checkout repository code
-      uses: actions/checkout@v7
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     - name: Spellcheck markdown files
-      uses: streetsidesoftware/cspell-action@v9
+      uses: streetsidesoftware/cspell-action@6775881c37fa4d293f36b318316d59d03c839b39 # v9.3.0
       with:
         config: .cspell.yaml
         suggestions: true
@@ -109,9 +109,9 @@ jobs:
     timeout-minutes: 10
     steps:
     - name: Checkout repository code
-      uses: actions/checkout@v7
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     - name: Install nix
-      uses: cachix/install-nix-action@v32
+      uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
     - name: Install nix language tools
       shell: bash
       run: nix profile add github:oxalica/nil
@@ -124,9 +124,9 @@ jobs:
     timeout-minutes: 10
     steps:
     - name: Checkout repository code
-      uses: actions/checkout@v7
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     - name: Install nix
-      uses: cachix/install-nix-action@v32
+      uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
     - name: Install nix language tools
       shell: bash
       run: nix profile add github:nixos/nixfmt nixpkgs#nixfmt-tree
@@ -139,9 +139,9 @@ jobs:
     timeout-minutes: 5
     steps:
     - name: Checkout repository code
-      uses: actions/checkout@v7
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     - name: Install nix
-      uses: cachix/install-nix-action@v32
+      uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
     - name: Build nix flake
       shell: bash
       run: |
@@ -153,9 +153,9 @@ jobs:
     timeout-minutes: 5
     steps:
     - name: Checkout repository code
-      uses: actions/checkout@v7
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     - name: Install nix
-      uses: cachix/install-nix-action@v32
+      uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
     - name: Check nix flake
       shell: bash
       run: nix flake check
@@ -168,7 +168,7 @@ jobs:
     timeout-minutes: 5
     steps:
     - name: Checkout repository code
-      uses: actions/checkout@v7
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     - name: Install yamllint
       shell: bash
       run: sudo apt-get install -y yamllint

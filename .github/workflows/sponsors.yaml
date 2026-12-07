@@ -18,15 +18,15 @@ jobs:
       contents: write # modify the README.md file
     steps:
     - name: Checkout 🛎️
-      uses: actions/checkout@v7
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     - name: Generate Sponsors 💖
-      uses: JamesIves/github-sponsors-readme-action@v1
+      uses: JamesIves/github-sponsors-readme-action@02650b8cd445fc16dfef73195f9c406dce041623 # v1.6.1
       with:
         token: ${{ secrets.SPONSORS_PAT }}
         file: README.md
         active-only: false
     - name: Deploy to GitHub Pages 🚀
-      uses: JamesIves/github-pages-deploy-action@v4
+      uses: JamesIves/github-pages-deploy-action@fa24774553152dd7873cd16ebd8d959b010c5445 # v4.9.0
       with:
         branch: master
         folder: .

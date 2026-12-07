@@ -22,16 +22,16 @@ jobs:
     timeout-minutes: 60
     steps:
     - name: Login to Docker Hub
-      uses: docker/login-action@v4
+      uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
       with:
         username: ${{ secrets.DOCKERHUB_USERNAME }}
         password: ${{ secrets.DOCKERHUB_TOKEN }}
     - name: Install dependencies
       shell: bash
       run: sudo apt-get install -y x11-xserver-utils x11-apps
-    - uses: netbrain/free-disk-space-action@v0.0.1
+    - uses: netbrain/free-disk-space-action@3df467d22c8bf53e17b6aaa675d7c1c05a460040 # v0.0.1
     - name: Checkout
-      uses: actions/checkout@v7
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     - name: Build zwift
       shell: bash
       run: |
