@@ -38,7 +38,7 @@ jobs:
         cache: false
     - name: Install bash language tools
       shell: bash
-      run: go install mvdan.cc/sh/v3/cmd/shfmt@latest
+      run: go install mvdan.cc/sh/v3/cmd/shfmt@v3.15.0
     - name: Check if bash scripts are formatted
       shell: bash
       run: shfmt -d .
