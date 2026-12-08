@@ -47,17 +47,18 @@ The development shell includes all tools used in CI:
 
 | Tool                | Purpose                         |
 |---------------------|---------------------------------|
-| `shellcheck`        | Bash script linting             |
-| `shfmt`             | Bash script formatting          |
+| `cspell`            | Spell checking                  |
+| `dependabot`        | Dependabot CLI                  |
+| `gh`                | GitHub CLI                      |
+| `hadolint`          | Dockerfile linting              |
+| `jactionlint`       | GitHub Actions workflow linting |
+| `markdownlint-cli2` | Markdown linting                |
 | `nil`               | Nix language diagnostics        |
 | `nixfmt`            | Nix code formatting             |
-| `hadolint`          | Dockerfile linting              |
-| `markdownlint-cli2` | Markdown linting                |
-| `cspell`            | Spell checking                  |
-| `jactionlint`       | GitHub Actions workflow linting |
-| `yamllint`          | YAML linting                    |
 | `podman`            | Container runtime               |
-| `gh`                | GitHub CLI                      |
+| `shellcheck`        | Bash script linting             |
+| `shfmt`             | Bash script formatting          |
+| `yamllint`          | YAML linting                    |
 
 ## Option 2: VS Code Devcontainer
 
@@ -78,9 +79,8 @@ If you use VS Code and prefer containers over Nix, a
 
 The devcontainer includes:
 
+- All tools provided by the nix flake [development shell](#available-tools)
 - Docker-in-docker for building images
-- Nix with `nil` language server
-- shellcheck and hadolint
 - VS Code extensions for real-time linting feedback
 
 {: .note }
