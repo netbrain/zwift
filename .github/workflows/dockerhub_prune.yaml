@@ -1,90 +1,186 @@
 ---
 name: Docker Hub prune
 'on':
-  workflow_dispatch:
   schedule:
   - cron: 47 2 * * 0 # on Sundays, at 02:47
+  workflow_dispatch:
+    inputs:
+      keep-latest:
+        description: always keep the latest tag
+        required: true
+        type: boolean
+        default: true
+      max-age-days:
+        description: maximum age in days (0 = no limit)
+        required: true
+        type: number
+        default: 365
+      max-versions:
+        description: maximum number of versions to keep (0 = no limit)
+        required: true
+        type: number
+        default: 0
+      dry-run:
+        description: perform a dry-run
+        required: true
+        type: boolean
 permissions: {}
 concurrency:
   group: ${{ github.workflow }}
   cancel-in-progress: false
+env:
+  KEEP_LATEST: ${{ github.event_name != 'workflow_dispatch' || inputs.keep-latest }}
+  MAX_AGE_DAYS: ${{ github.event_name == 'workflow_dispatch' && inputs.max-age-days || 365 }}
+  MAX_COUNT: ${{ github.event_name == 'workflow_dispatch' && inputs.max-versions || 0 }}
 jobs:
   prune:
     name: Prune old tags
-    if: ${{ github.repository == 'netbrain/zwift' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     environment:
       name: dockerhub
       deployment: false
-    env:
-      REPO: netbrain/zwift
-      MAX_AGE_DAYS: 365
-      USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
-      PASSWORD: ${{ secrets.DOCKERHUB_TOKEN }}
     steps:
-    - name: Prune old Docker Hub tags
+    - name: Login to docker api
+      env:
+        USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
+        TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
       shell: bash
       run: |
-        # Authenticate and get JWT token
-        token="$(curl -sf -X POST "https://hub.docker.com/v2/users/login" \
-            -H "Content-Type: application/json" \
-            -d "{\"username\":\"${USERNAME}\",\"password\":\"${PASSWORD}\"}" \
-            | jq -r '.token')"
-
-        if [[ -z ${token} ]] || [[ ${token} == "null" ]]; then
-            echo "::error::Failed to authenticate with Docker Hub"
+        if ! response="$(
+            curl \
+                --silent --show-error --fail \
+                --request POST \
+                --data "{\"username\":\"${USERNAME}\",\"password\":\"${TOKEN}\"}" \
+                --header "Content-Type: application/json" \
+                https://hub.docker.com/v2/users/login \
+        )" || ! token="$(jq -r ".token" <<< "${response}")" || [[ -z ${token} ]] || [[ ${token} == "null" ]]; then
+            echo "::error::Failed to authenticate with docker hub"
             exit 1
         fi
 
-        cutoff="$(date -u -d "-${MAX_AGE_DAYS} days" +%s)"
-        deleted=0
-        page_size=100
-        page=1
+        echo "::add-mask::${token}"
+        echo "JWT_TOKEN=${token}" >> "${GITHUB_ENV}"
+    - name: Collect tags using docker api
+      env:
+        REPO: ${{ vars.DOCKERHUB_REPOSITORY }}
+        USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
+        PAGE_SIZE: 100
+      shell: bash
+      run: |
+        declare -a versions_array=()
 
-        echo "Pruning tags older than ${MAX_AGE_DAYS} days (before $(date -u -d "-${MAX_AGE_DAYS} days" +%Y-%m-%d))"
-
-        while true; do
-            response="$(curl -sf "https://hub.docker.com/v2/repositories/${REPO}/tags/?page_size=${page_size}&page=${page}")"
-            tags="$(echo "${response}" | jq -r '.results // []')"
-            count="$(echo "${tags}" | jq 'length')"
-
-            if [[ ${count} -eq 0 ]]; then
-                break
+        next_url="https://hub.docker.com/v2/repositories/${REPO}/tags/?page=1&page_size=${PAGE_SIZE}"
+        while [[ -n ${next_url} ]]; do
+            if ! response_body="$(curl --silent --show-error --fail "${next_url}")"; then
+                echo "::error::Failed to fetch tags (${next_url})"
+                exit 1
             fi
 
-            for i in $(seq 0 $((count - 1))); do
-                tag="$(echo "${tags}" | jq -r ".[${i}].name")"
-                last_updated="$(echo "${tags}" | jq -r ".[${i}].last_updated")"
-                tag_ts="$(date -u -d "${last_updated}" +%s)"
-
-                # Never delete the latest tag
-                if [[ ${tag} == "latest" ]]; then
-                    echo "Skipping: ${tag} (protected)"
-                    continue
-                fi
-
-                if [[ ${tag_ts} -lt ${cutoff} ]]; then
-                    echo "Deleting: ${tag} (last updated: ${last_updated})"
-                    http_code="$(curl -s -o /dev/null -w "%{http_code}" -X DELETE \
-                        "https://hub.docker.com/v2/repositories/${REPO}/tags/${tag}/" \
-                        -H "Authorization: Bearer ${token}")"
-
-                    if [[ ${http_code} -eq 204 ]]; then
-                        ((deleted++)) || true
-                    else
-                        echo "::warning::Failed to delete tag ${tag} (HTTP ${http_code})"
-                    fi
-                else
-                    echo "Keeping: ${tag} (last updated: ${last_updated})"
-                fi
-            done
-
-            next="$(echo "${response}" | jq -r '.next // empty')"
-            if [[ -z ${next} ]]; then
-                break
+            if ! tag_rows="$(jq -r '.results[]? | [.name, .name, .last_updated] | @tsv' <<< "${response_body}")"; then
+                echo "::error::DockerHub returned invalid or unexpected data"
+                exit 1
             fi
-            ((page++)) || true
+
+            if [[ -n ${tag_rows} ]]; then
+                while IFS=$'\t' read -r image_id tag last_updated; do
+                    updated_epoch="$(date -ud "${last_updated}" +%s)"
+                    versions_array+=("${image_id}:${tag}:${updated_epoch}")
+                done <<< "${tag_rows}"
+            fi
+
+            next_url="$(jq -r ".next // empty" <<< "${response_body}")"
         done
 
-        echo "Pruned ${deleted} tag(s)"
+        echo "VERSIONS=${versions_array[*]}" >> "${GITHUB_ENV}"
+    - name: Filter tags
+      shell: bash
+      run: |
+        IFS=" " read -ra versions_array <<< "${VERSIONS}"
+
+        today="$(date +%F)"
+        today_epoch="$(date -d "${today}" +%s)"
+        keep=0
+
+        for i in $(seq 1 ${#versions_array[@]}); do
+            IFS=":" read -r id tag updated_epoch <<< "${versions_array[$((i - 1))]}"
+            age_days="$(((today_epoch - updated_epoch) / 86400))"
+            status="keep"
+            [[ ${tag} == "[untagged]-${id}" ]] && status="delete"
+            [[ ${MAX_AGE_DAYS} -gt 0 ]] && [[ ${age_days} -gt ${MAX_AGE_DAYS} ]] && status="delete"
+            [[ ${MAX_COUNT} -gt 0 ]] && [[ ${keep} -ge ${MAX_COUNT} ]] && status="delete"
+            [[ ${KEEP_LATEST} == "true" ]] && [[ ",${tag}," == *,latest,* ]] && status="protected"
+            [[ ${status} != "delete" ]] && ((keep++)) || true
+            versions_array["$((i - 1))"]="${id}:${tag}:${age_days}:${status}"
+        done
+
+        echo "VERSIONS=${versions_array[*]}" >> "${GITHUB_ENV}"
+    - name: Delete tags using docker api
+      if: ${{ ! inputs.dry-run }}
+      env:
+        REPO: ${{ vars.DOCKERHUB_REPOSITORY }}
+        USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
+      shell: bash
+      run: |
+        IFS=" " read -ra versions_array <<< "${VERSIONS}"
+        for i in $(seq 1 ${#versions_array[@]}); do
+            IFS=":" read -r id tag age status <<< "${versions_array[$((i - 1))]}"
+            [[ ${status} != "delete" ]] && continue
+            if ! http_code="$(
+                curl \
+                    --silent \
+                    --output /dev/null \
+                    --write-out "%{http_code}" \
+                    --request DELETE \
+                    --header "Authorization: Bearer ${JWT_TOKEN}" \
+                    "https://hub.docker.com/v2/repositories/${REPO}/tags/${id}/"
+            )" || [[ ${http_code} -ne 204 ]]; then
+                versions_array["$((i - 1))"]="${id}:${tag}:${age}:delete_failed"
+                echo "::warning::Failed to delete ${REPO}:${id} (HTTP ${http_code})"
+            fi
+        done
+        echo "VERSIONS=${versions_array[*]}" >> "${GITHUB_ENV}"
+    - name: Report
+      env:
+        DRY_RUN: ${{ inputs.dry-run }}
+        REPO: ${{ vars.DOCKERHUB_REPOSITORY }}
+      shell: bash
+      run: |
+        [[ ${MAX_AGE_DAYS} -eq 0 ]] && days_limit="no limit" || days_limit="${MAX_AGE_DAYS} days"
+        [[ ${MAX_COUNT} -eq 0 ]] && count_limit="no limit" || count_limit="${MAX_COUNT}"
+
+        {
+            echo "- Repository: ${REPO}"
+            echo "- Maximum age: ${days_limit}"
+            echo "- Maximum versions: ${count_limit}"
+            echo ""
+            echo "| Version | Age (days) | Status |"
+            echo "|:--------|-----------:|:------:|"
+        } >> "${GITHUB_STEP_SUMMARY}"
+
+        IFS=" " read -ra versions_array <<< "${VERSIONS}"
+        if [[ ${#versions_array[@]} -eq 0 ]]; then
+            echo "| - | - | - |" >> "${GITHUB_STEP_SUMMARY}"
+        fi
+
+        declare -A status_icons=(
+            ["protected"]=":lock:"
+            ["keep"]=":heavy_check_mark:"
+            ["delete"]=":no_entry_sign:"
+            ["delete_failed"]=":warning:"
+        )
+
+        deleted=0
+        for version_info in "${versions_array[@]}" ; do
+            IFS=":" read -r _ version age status <<< "${version_info}"
+            [[ ${status} == "delete" ]] && ((deleted++)) || true
+            echo "| ${version} | ${age} | ${status_icons["${status}"]} |" >> "${GITHUB_STEP_SUMMARY}"
+        done
+
+        echo "" >> "${GITHUB_STEP_SUMMARY}"
+
+        if [[ ${DRY_RUN} == "true" ]]; then
+            echo "Dry-run: Would delete ${deleted} versions." >> "${GITHUB_STEP_SUMMARY}"
+        else
+            echo "Deleted ${deleted} versions." >> "${GITHUB_STEP_SUMMARY}"
+        fi
