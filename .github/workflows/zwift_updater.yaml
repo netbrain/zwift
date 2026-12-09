@@ -3,7 +3,7 @@ name: Zwift updater
 'on':
   workflow_dispatch:
   schedule:
-  - cron: 0 * * * *
+  - cron: 7 * * * * # every hour at xx:07
 permissions:
   contents: read
 concurrency:

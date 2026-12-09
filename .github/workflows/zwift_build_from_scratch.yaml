@@ -3,7 +3,7 @@ name: Zwift build from scratch
 'on':
   workflow_dispatch:
   schedule:
-  - cron: 0 0 1 */3 *
+  - cron: 37 3 1 */3 * # every three months, on the first day at 03:37
   push:
     branches:
     - master
