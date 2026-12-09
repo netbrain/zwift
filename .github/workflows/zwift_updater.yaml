@@ -10,68 +10,104 @@ concurrency:
   group: zwift-container-image
   queue: max
 jobs:
-  zwift_updater:
-    name: Update Zwift
-    if: ${{ github.repository == 'netbrain/zwift' }}
+  check_update:
+    name: Check for Zwift update
     runs-on: ubuntu-26.04
-    timeout-minutes: 360
+    timeout-minutes: 5
     environment:
       name: dockerhub
-      url: https://hub.docker.com/r/netbrain/zwift
-      deployment: false # TODO true if zwift update available
+      deployment: false
+    outputs:
+      update_available: ${{ steps.check-version.outputs.update_available }}
+      zwift_version: ${{ steps.zwift-version.outputs.latest }}
     steps:
+    - name: Get latest version
+      id: zwift-version
+      env:
+        ZWIFT_VERSION_URL: https://cdn.zwift.com/gameassets/Zwift_Updates_Root/Zwift_ver_cur.xml
+      shell: bash
+      run: |
+        latest="$(curl -s "${ZWIFT_VERSION_URL}" | grep -oP 'sversion="\K.*?(?=")' | cut -f 1 -d ' ')"
+        echo "latest=${latest}" >> "${GITHUB_OUTPUT}"
+        echo "- Latest Zwift version: ${latest}" >> "${GITHUB_STEP_SUMMARY}"
+    - name: Get bundled version
+      id: bundled-version
+      env:
+        REPO: ${{ vars.DOCKERHUB_REPOSITORY }}
+      shell: bash
+      run: |
+        latest="$(curl -s "https://hub.docker.com/v2/repositories/${REPO}/tags/" | jq -r '.results[1].name')"
+        echo "latest=${latest}" >> "${GITHUB_OUTPUT}"
+        echo "- Zwift version in ${REPO}: ${latest}" >> "${GITHUB_STEP_SUMMARY}"
+    - name: Check up-to-date
+      id: check-version
+      env:
+        LATEST_VERSION: ${{ steps.zwift-version.outputs.latest }}
+        BUNDLED_VERSION: ${{ steps.bundled-version.outputs.latest }}
+      shell: bash
+      run: |
+        if [[ ${LATEST_VERSION} == "${BUNDLED_VERSION}" ]]; then
+            update_available=0
+            echo "- Zwift is up-to-date!" >> "${GITHUB_STEP_SUMMARY}"
+        else
+            update_available=1
+            echo "- A new Zwift version is available!" >> "${GITHUB_STEP_SUMMARY}"
+        fi
+        echo "update_available=${update_available}" >> "${GITHUB_OUTPUT}"
+  update_zwift:
+    name: Update Zwift
+    needs: check_update
+    if: ${{ needs.check_update.outputs.update_available == '1' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    environment:
+      name: dockerhub
+      url: https://hub.docker.com/r/${{ vars.DOCKERHUB_REPOSITORY }}
+    steps:
+    - name: Free diskspace on runner
+      uses: netbrain/free-disk-space-action@3df467d22c8bf53e17b6aaa675d7c1c05a460040 # v0.0.1
     - name: Login to Docker Hub
       uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
       with:
         username: ${{ vars.DOCKERHUB_USERNAME }}
         password: ${{ secrets.DOCKERHUB_TOKEN }}
-    - name: Install dependencies
-      shell: bash
-      run: sudo apt-get install -y x11-xserver-utils x11-apps
-    - uses: netbrain/free-disk-space-action@3df467d22c8bf53e17b6aaa675d7c1c05a460040 # v0.0.1
-    - name: Check for zwift update
-      id: update
+    - name: Update Zwift
+      env:
+        REGISTRY: docker.io
+        REPO: ${{ vars.DOCKERHUB_REPOSITORY }}
+        VERSION: ${{ needs.check_update.outputs.zwift_version }}
       shell: bash
       run: |
-        export DISPLAY=":99"
+        xvfb-run --auto-servernum --server-args="-ac -screen 0 800x600x24" bash -ec "
+            docker run \
+                --name zwift-update \
+                --security-opt seccomp=unconfined \
+                -e DISPLAY=\${DISPLAY} \
+                -e XAUTHORITY=\${XAUTHORITY} \
+                -e CONTAINER_TOOL=docker \
+                --device=/dev/dri \
+                -v /tmp/.X11-unix:/tmp/.X11-unix \
+                -v \${XAUTHORITY}:\${XAUTHORITY} \
+                ${REGISTRY}/${REPO}:latest \
+                --update
+        "
 
-        version="$(curl -s https://cdn.zwift.com/gameassets/Zwift_Updates_Root/Zwift_ver_cur.xml \
-            | grep -oP 'sversion="\K.*?(?=")' | cut -f 1 -d ' ')"
-        image_version="$(curl -s https://hub.docker.com/v2/repositories/netbrain/zwift/tags/ | jq -r '.results[1].name')"
         build_date="$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
-
-        echo "Latest Zwift version is: ${version}"
-        echo "Latest image version is: ${image_version}"
-
-        if [[ ${image_version} == "${version}" ]]; then
-            echo "Nothing to do, image already has latest Zwift version"
-            exit 0
-        fi
-
-        echo "Starting update..."
-
-        Xvfb "${DISPLAY}" -ac -screen 0 "800x600x24" -nolisten tcp &
-        sleep 3
-
-        xhost +
-        docker run \
-            --name zwift-update \
-            --security-opt seccomp=unconfined \
-            -e DISPLAY="${DISPLAY}" \
-            -e CONTAINER_TOOL="docker" \
-            --device="/dev/dri" \
-            -v /tmp/.X11-unix:/tmp/.X11-unix \
-            netbrain/zwift:latest \
-            --update
-
         docker commit \
             --change="LABEL org.opencontainers.image.created=${build_date}" \
-            --change="LABEL org.opencontainers.image.version=${version}" \
+            --change="LABEL org.opencontainers.image.version=${VERSION}" \
             --change='CMD [""]' \
-            -m "updated to version ${version}" \
+            -m "update zwift to ${VERSION}" \
             zwift-update \
-            "netbrain/zwift:${version}"
-
-        docker tag "netbrain/zwift:${version}" netbrain/zwift:latest
-        docker push "netbrain/zwift:${version}"
-        docker push netbrain/zwift:latest
+            "${REGISTRY}/${REPO}:${VERSION}"
+    - name: Deploy image
+      env:
+        REGISTRY: docker.io
+        REPO: ${{ vars.DOCKERHUB_REPOSITORY }}
+        VERSION: ${{ needs.check_update.outputs.zwift_version }}
+      shell: bash
+      run: |
+        docker tag "${REGISTRY}/${REPO}:${VERSION}" "${REGISTRY}/${REPO}:latest"
+        docker push "${REGISTRY}/${REPO}:${VERSION}"
+        docker push "${REGISTRY}/${REPO}:latest"
+        echo "Deployed image to Docker Hub: ${REGISTRY}/${REPO}:${VERSION}" >> "${GITHUB_STEP_SUMMARY}"
