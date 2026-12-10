@@ -24,6 +24,21 @@ Disable video screenshots in Zwift settings:
 Or set [`ZWIFT_NO_VIDEO_CAPTURE="1"`](../../configuration/options/#zwift_no_video_capture) to turn the setting off every time
 Zwift starts.
 
+## Limit the memory of the container
+
+A memory limit is a second safety net. If Zwift uses too much memory, the container stops instead of the whole desktop. Add
+this line to your [configuration file](../../configuration/options/#configuration-file):
+
+```bash
+CONTAINER_EXTRA_ARGS=(--memory=6g --memory-swap=8g)
+```
+
+In our tests Zwift used about 3 GB during a ride. The `--memory-swap` value is the total of RAM and swap, so this example
+allows 6 GB of RAM and 2 GB of swap.
+
+{: .warning }
+If Zwift reaches the limit, it closes immediately and you can lose the current ride.
+
 ## Related
 
 - [GitHub issue #75](https://github.com/netbrain/zwift/issues/75)
