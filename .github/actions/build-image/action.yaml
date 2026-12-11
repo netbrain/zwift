@@ -21,7 +21,7 @@ outputs:
     value: ${{ steps.tags.outputs.list }}
   updated:
     description: was the image updated
-    value: ${{ steps.tags.outputs.updated == '1' }}
+    value: ${{ steps.tags.outputs.updated }}
 runs:
   using: composite
   steps:

@@ -1,0 +1,23 @@
+---
+name: Deploy image
+description: Deploy Zwift image
+inputs:
+  image:
+    description: image to deploy
+    required: true
+  tags:
+    description: comma-separated list of tags
+    required: true
+runs:
+  using: composite
+  steps:
+  - name: Deploy image
+    env:
+      IMAGE: ${{ inputs.image }}
+      TAGS: ${{ inputs.tags }}
+    shell: bash
+    run: |
+      IFS=',' read -ra tags_list <<< "${TAGS}"
+      for tag in "${tags_list[@]}"; do
+          docker push "${IMAGE}:${tag}"
+      done
