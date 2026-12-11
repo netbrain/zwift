@@ -27,10 +27,11 @@ jobs:
     name: Update image
     runs-on: ubuntu-26.04
     timeout-minutes: 60
+    outputs:
+      updated: ${{ steps.build.outputs.updated }}
     environment:
       name: ${{ github.event_name == 'pull_request' && 'staging' || 'dockerhub' }}
-      url: https://hub.docker.com/r/${{ vars.DOCKERHUB_REPOSITORY || github.repository }}
-      deployment: ${{ github.event_name != 'pull_request' }}
+      deployment: false
     steps:
     - name: Free diskspace on runner
       uses: netbrain/free-disk-space-action@3df467d22c8bf53e17b6aaa675d7c1c05a460040 # v0.0.1
@@ -48,10 +49,28 @@ jobs:
       with:
         rebuild: ${{ env.MANUAL_REBUILD || env.SCHEDULED_REBUILD }}
         registry: docker.io
-        repository: ${{ vars.DOCKERHUB_REPOSITORY || github.repository }}
+        repository: ${{ vars.DOCKERHUB_REPOSITORY }}
     - name: Deploy image
       if: ${{ steps.build.outputs.updated == '1' && github.event_name != 'pull_request' }}
       uses: $/.github/actions/deploy-image
       with:
         image: ${{ steps.build.outputs.image }}
         tags: ${{ steps.build.outputs.tags }}
+  register_deployment:
+    name: Create deployment record
+    needs: update_image
+    if: ${{ !cancelled() && needs.update_image.outputs.updated == '1' && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    environment:
+      name: dockerhub
+      url: https://hub.docker.com/r/${{ vars.DOCKERHUB_REPOSITORY }}
+    steps:
+    - name: Register deployment
+      if: ${{ needs.update_image.result == 'success' }}
+      shell: bash
+      run: exit 0
+    - name: Mark deployment failed
+      if: ${{ needs.update_image.result != 'success' }}
+      shell: bash
+      run: exit 1
