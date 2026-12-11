@@ -115,9 +115,9 @@ runs:
     if: ${{ steps.check.outputs.rebuild_image == '1' }}
     env:
       GITHUB_REPO: ${{ github.repository }}
-      REGISTRY: ${{ inputs.registry }}
       REPO: ${{ inputs.repository }}
-      ZWIFT: ${{ steps.latest-metadata.outputs.zwift }}
+      IMAGE: ${{ format('{0}/{1}:latest', inputs.registry, inputs.repository) }}
+      VERSION: ${{ steps.latest-metadata.outputs.zwift }}
       COMMIT: ${{ steps.latest-metadata.outputs.commit }}
       DOCKERFILE: ${{ steps.latest-metadata.outputs.dockerfile }}
       SCRIPTS: ${{ steps.latest-metadata.outputs.scripts }}
@@ -150,12 +150,30 @@ runs:
           --change='CMD [""]' \
           -m "build from zwift ${VERSION} and commit ${COMMIT}" \
           zwift-build \
-          "${REGISTRY}/${REPO}:${VERSION}"
+          "${IMAGE}"
   - name: Update scripts
     if: ${{ steps.check.outputs.update_scripts == '1' }}
+    env:
+      IMAGE: ${{ format('{0}/{1}:latest', inputs.registry, inputs.repository) }}
+      SCRIPTS_MAP: ${{ steps.latest-metadata.outputs.scripts_map }}
+      SCRIPTS: ${{ steps.latest-metadata.outputs.scripts }}
     shell: bash
     run: |
-      echo "TODO: update scripts"
+      docker create --name zwift-scripts "${IMAGE}"
+
+      IFS=',' read -ra script_pairs <<< "${SCRIPTS_MAP}"
+      for script_pair in "${script_pairs[@]}"; do
+          IFS=':' read -r image_script local_script <<< "${script_pair}"
+          docker cp "${local_script}" "zwift-scripts:${image_script}"
+      done
+
+      build_date="$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+      docker commit \
+          --change="LABEL org.opencontainers.image.created=${build_date}" \
+          --change="LABEL io.github.netbrain.zwift.scripts=${SCRIPTS}" \
+          -m "update scripts to ${SCRIPTS}" \
+          zwift-scripts \
+          "${IMAGE}"
   - name: Update Zwift
     if: ${{ steps.check.outputs.update_zwift == '1' }}
     shell: bash
