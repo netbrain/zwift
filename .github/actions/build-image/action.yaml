@@ -1,0 +1,128 @@
+---
+name: Build image
+description: Build or update Zwift image as needed
+inputs:
+  rebuild:
+    description: force rebuild the image
+    required: false
+    default: 'false'
+  registry:
+    description: image registry
+    required: true
+  repository:
+    description: image repository
+    required: true
+outputs:
+  image:
+    description: zwift image
+    value: TODO
+  updated:
+    description: was the image updated
+    value: TODO
+  version:
+    description: bundled zwift version
+    value: TODO
+runs:
+  using: composite
+  steps:
+  - name: Gather image metadata
+    id: bundled-metadata
+    env:
+      IMAGE: ${{ format('{0}/{1}:latest', inputs.registry, inputs.repository) }}
+    shell: bash
+    run: |
+      image_labels="$(docker buildx imagetools inspect "${IMAGE}" --format '{{ json .Image.Config.Labels }}')"
+
+      zwift="$(jq -r '.["org.opencontainers.image.version"] // empty' <<< "${image_labels}")"
+      commit="$(jq -r '.["org.opencontainers.image.revision"] // empty' <<< "${image_labels}")"
+      dockerfile="$(jq -r '.["io.github.netbrain.zwift.dockerfile"] // empty' <<< "${image_labels}")"
+      scripts="$(jq -r '.["io.github.netbrain.zwift.scripts"] // empty' <<< "${image_labels}")"
+
+      {
+          echo "zwift=${zwift}"
+          echo "commit=${commit}"
+          echo "dockerfile=${dockerfile}"
+          echo "scripts=${scripts}"
+      } >> "${GITHUB_OUTPUT}"
+  - name: Gather latest metadata
+    id: latest-metadata
+    env:
+      ZWIFT_VERSION_URL: https://cdn.zwift.com/gameassets/Zwift_Updates_Root/Zwift_ver_cur.xml
+    shell: bash
+    run: |
+      zwift="$(curl -s "${ZWIFT_VERSION_URL}" | grep -oP 'sversion="\K.*?(?=")' | cut -f 1 -d ' ')"
+      commit="$(git rev-parse HEAD)"
+      dockerfile="$(git rev-parse HEAD:src/Dockerfile)"
+
+      declare -A scripts_map=(
+          ["/bin/entrypoint"]="src/entrypoint.sh"
+          ["/bin/zwift-auth"]="src/zwift-auth.sh"
+          ["/bin/update_zwift.sh"]="src/update_zwift.sh"
+          ["/bin/run_zwift.sh"]="src/run_zwift.sh"
+      )
+
+      declare -a scripts_list=()
+      scripts_map_flattened=""
+      for image_script in "${!scripts_map[@]}"; do
+          local_script="${scripts_map["${image_script}"]}"
+          scripts_list+=("${local_script}")
+          scripts_map_flattened="${scripts_map_flattened},${image_script}:${local_script}"
+      done
+      scripts="$(sha256sum "${scripts_list[@]}" | sha256sum | cut -wf1)"
+
+      {
+          echo "zwift=${zwift}"
+          echo "commit=${commit}"
+          echo "dockerfile=${dockerfile}"
+          echo "scripts_map=${scripts_map_flattened#,}"
+          echo "scripts=${scripts}"
+      } >> "${GITHUB_OUTPUT}"
+  - name: Check up-to-date
+    id: check
+    env:
+      FORCE_REBUILD: ${{ inputs.rebuild }}
+      BUNDLED_ZWIFT: ${{ steps.bundled-metadata.outputs.zwift }}
+      BUNDLED_COMMIT: ${{ steps.bundled-metadata.outputs.commit }}
+      BUNDLED_DOCKERFILE: ${{ steps.bundled-metadata.outputs.dockerfile }}
+      BUNDLED_SCRIPTS: ${{ steps.bundled-metadata.outputs.scripts }}
+      LATEST_ZWIFT: ${{ steps.latest-metadata.outputs.zwift }}
+      LATEST_COMMIT: ${{ steps.latest-metadata.outputs.commit }}
+      LATEST_DOCKERFILE: ${{ steps.latest-metadata.outputs.dockerfile }}
+      LATEST_SCRIPTS: ${{ steps.latest-metadata.outputs.scripts }}
+    shell: bash
+    run: |
+      rebuild_image=0
+      update_zwift=0
+      update_scripts=0
+
+      if [[ ${FORCE_REBUILD} == "true" ]]; then
+          rebuild_image=1
+      elif [[ ${BUNDLED_COMMIT} == "${LATEST_COMMIT}" ]]; then
+          [[ ${BUNDLED_ZWIFT} != "${LATEST_ZWIFT}" ]] && update_zwift=1
+      elif [[ ${BUNDLED_DOCKERFILE} == "${LATEST_DOCKERFILE}" ]]; then
+          [[ ${BUNDLED_ZWIFT} != "${LATEST_ZWIFT}" ]] && update_zwift=1
+          [[ ${BUNDLED_SCRIPTS} != "${LATEST_SCRIPTS}" ]] && update_scripts=1
+      else
+          rebuild_image=1
+      fi
+
+      {
+          echo "rebuild_image=${rebuild_image}"
+          echo "update_zwift=${update_zwift}"
+          echo "update_scripts=${update_scripts}"
+      } >> "${GITHUB_OUTPUT}"
+  - name: Build image
+    if: ${{ steps.check.outputs.rebuild_image == '1' }}
+    shell: bash
+    run: |
+      echo "TODO: build image"
+  - name: Update scripts
+    if: ${{ steps.check.outputs.update_scripts == '1' }}
+    shell: bash
+    run: |
+      echo "TODO: update scripts"
+  - name: Update Zwift
+    if: ${{ steps.check.outputs.update_zwift == '1' }}
+    shell: bash
+    run: |
+      echo "TODO: update Zwift"
