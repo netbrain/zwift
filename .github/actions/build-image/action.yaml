@@ -13,14 +13,11 @@ inputs:
     description: image repository
     required: true
 outputs:
-  image:
-    description: zwift image
+  images:
+    description: comma-separated list of registry/repository:tag
     value: TODO
   updated:
     description: was the image updated
-    value: TODO
-  version:
-    description: bundled zwift version
     value: TODO
 runs:
   using: composite
@@ -176,6 +173,30 @@ runs:
           "${IMAGE}"
   - name: Update Zwift
     if: ${{ steps.check.outputs.update_zwift == '1' }}
+    env:
+      IMAGE: ${{ format('{0}/{1}:latest', inputs.registry, inputs.repository) }}
+      VERSION: ${{ steps.latest-metadata.outputs.zwift }}
     shell: bash
     run: |
-      echo "TODO: update Zwift"
+      xvfb-run --auto-servernum --server-args="-ac -screen 0 800x600x24" bash -ec "
+          docker run \
+              --name zwift-update \
+              --security-opt seccomp=unconfined \
+              -e DISPLAY=\${DISPLAY} \
+              -e XAUTHORITY=\${XAUTHORITY} \
+              -e CONTAINER_TOOL=docker \
+              --device=/dev/dri \
+              -v /tmp/.X11-unix:/tmp/.X11-unix \
+              -v \${XAUTHORITY}:\${XAUTHORITY} \
+              ${IMAGE} \
+              --update
+      "
+
+      build_date="$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+      docker commit \
+          --change="LABEL org.opencontainers.image.created=${build_date}" \
+          --change="LABEL org.opencontainers.image.version=${VERSION}" \
+          --change='CMD [""]' \
+          -m "update zwift to ${VERSION}" \
+          zwift-update \
+          "${IMAGE}"
