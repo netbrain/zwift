@@ -13,12 +13,15 @@ inputs:
     description: image repository
     required: true
 outputs:
-  images:
-    description: comma-separated list of registry/repository:tag
-    value: TODO
+  image:
+    description: fully qualified image
+    value: ${{ format('{0}/{1}', inputs.registry, inputs.repository) }}
+  tags:
+    description: comma-separated list of tags
+    value: ${{ steps.tags.outputs.list }}
   updated:
     description: was the image updated
-    value: TODO
+    value: ${{ steps.tags.outputs.updated == '1' }}
 runs:
   using: composite
   steps:
@@ -200,3 +203,32 @@ runs:
           -m "update zwift to ${VERSION}" \
           zwift-update \
           "${IMAGE}"
+  - name: Create tags
+    id: tags
+    env:
+      BUILD_IMAGE: ${{ steps.check.outputs.rebuild_image }}
+      UPDATE_SCRIPTS: ${{ steps.check.outputs.update_scripts }}
+      UPDATE_ZWIFT: ${{ steps.check.outputs.update_zwift }}
+      IMAGE: ${{ format('{0}/{1}', inputs.registry, inputs.repository) }}
+      VERSION: ${{ steps.latest-metadata.outputs.zwift }}
+    shell: bash
+    run: |
+      tags=""
+      updated=0
+
+      # always tag as latest
+      if [[ ${BUILD_IMAGE} == "1" ]] || [[ ${UPDATE_SCRIPTS} == "1" ]] || [[ ${UPDATE_ZWIFT} == "1" ]]; then
+          tags="${tags},latest"
+          updated=1
+      fi
+
+      # only tag as zwift version in case of full rebuild or zwift update
+      if [[ ${BUILD_IMAGE} == "1" ]] || [[ ${UPDATE_ZWIFT} == "1" ]]; then
+          tags="${tags},${VERSION}"
+          docker tag "${IMAGE}:latest" "${IMAGE}:${VERSION}"
+      fi
+
+      {
+          echo "list=${tags#,}"
+          echo "updated=${updated}"
+      } >> "${GITHUB_OUTPUT}"
