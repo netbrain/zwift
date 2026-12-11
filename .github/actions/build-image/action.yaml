@@ -113,9 +113,44 @@ runs:
       } >> "${GITHUB_OUTPUT}"
   - name: Build image
     if: ${{ steps.check.outputs.rebuild_image == '1' }}
+    env:
+      GITHUB_REPO: ${{ github.repository }}
+      REGISTRY: ${{ inputs.registry }}
+      REPO: ${{ inputs.repository }}
+      ZWIFT: ${{ steps.latest-metadata.outputs.zwift }}
+      COMMIT: ${{ steps.latest-metadata.outputs.commit }}
+      DOCKERFILE: ${{ steps.latest-metadata.outputs.dockerfile }}
+      SCRIPTS: ${{ steps.latest-metadata.outputs.scripts }}
     shell: bash
     run: |
-      echo "TODO: build image"
+      docker build -t "${REPO}:build" src/
+
+      xvfb-run --auto-servernum --server-args="-ac -screen 0 800x600x24" bash -ec "
+          docker run \
+              --name zwift-build \
+              --security-opt seccomp=unconfined \
+              -e DISPLAY=\${DISPLAY} \
+              -e XAUTHORITY=\${XAUTHORITY} \
+              -e CONTAINER_TOOL=docker \
+              --device=/dev/dri \
+              -v /tmp/.X11-unix:/tmp/.X11-unix \
+              -v \${XAUTHORITY}:\${XAUTHORITY} \
+              ${REPO}:build \
+              --install
+      "
+
+      build_date="$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+      docker commit \
+          --change="LABEL org.opencontainers.image.created=${build_date}" \
+          --change="LABEL org.opencontainers.image.revision=${COMMIT}" \
+          --change="LABEL org.opencontainers.image.version=${VERSION}" \
+          --change="LABEL org.opencontainers.image.source=https://github.com/${GITHUB_REPO}" \
+          --change="LABEL io.github.netbrain.zwift.dockerfile=${DOCKERFILE}" \
+          --change="LABEL io.github.netbrain.zwift.scripts=${SCRIPTS}" \
+          --change='CMD [""]' \
+          -m "build from zwift ${VERSION} and commit ${COMMIT}" \
+          zwift-build \
+          "${REGISTRY}/${REPO}:${VERSION}"
   - name: Update scripts
     if: ${{ steps.check.outputs.update_scripts == '1' }}
     shell: bash
