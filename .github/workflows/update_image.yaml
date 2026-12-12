@@ -50,7 +50,7 @@ jobs:
         rebuild: ${{ env.MANUAL_REBUILD == 'true' || env.SCHEDULED_REBUILD == 'true' }}
         repository: ${{ vars.DOCKERHUB_REPOSITORY || 'netbrain/zwift' }}
     - name: Test image
-      if: ${{ steps.build.outputs.updated == '1' }}
+      if: ${{ steps.build.outputs.updated == '1' || github.event_name != 'schedule' }}
       uses: $/.github/actions/test-image
       with:
         image: ${{ format('{0}:latest', steps.build.outputs.image) }}
