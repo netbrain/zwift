@@ -1,0 +1,16 @@
+---
+name: Test image
+description: Test Zwift image
+inputs:
+  image:
+    description: image to test
+    required: true
+runs:
+  using: composite
+  steps:
+  - name: Test image
+    env:
+      IMAGE: ${{ inputs.image }}
+    shell: bash
+    run: |
+      echo "TODO: Test ${IMAGE}"
