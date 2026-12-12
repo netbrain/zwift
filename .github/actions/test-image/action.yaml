@@ -9,10 +9,6 @@ inputs:
     description: number of screenshots to take
     required: false
     default: 30
-  reference-screenshot:
-    description: reference screenshot
-    required: false
-    default: tests/zwift-visual-test/reference-screenshot.png
 runs:
   using: composite
   steps:
@@ -25,6 +21,7 @@ runs:
       NUM_SCREENSHOTS: ${{ inputs.number-of-screenshots }}
       SCREENSHOT_DELAY: 1
     shell: bash
+    working-directory: tests/zwift-visual-test
     run: |
       xvfb-run --auto-servernum --server-args="-ac -screen 0 800x600x24" bash -ec "
           docker run \
@@ -51,10 +48,11 @@ runs:
   - name: Compare to reference screenshot
     env:
       NUM_SCREENSHOTS: ${{ inputs.number-of-screenshots }}
-      REFERENCE_SCREENSHOT: ${{ inputs.reference-screenshot }}
+      REFERENCE_SCREENSHOT: reference-screenshot.png
       IMAGE_MASK: rectangle 25,425 775,500
       MAX_DEVIATION: 5%
     shell: bash
+    working-directory: tests/zwift-visual-test
     run: |
       match_index="${NUM_SCREENSHOTS}"
       magick -size 800x600 xc:white -draw "${IMAGE_MASK}" zwift-screenshot-mask.png
@@ -88,6 +86,4 @@ runs:
     with:
       if-no-files-found: error
       name: zwift-screenshots
-      path: |
-        ${{ inputs.reference-screenshot }}
-        *.png
+      path: tests/zwift-visual-test/*.png
