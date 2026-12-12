@@ -4,8 +4,12 @@
 result
 result-*
 
-# Ignore automatically generated direnv output
+# Ignore automatically generated direnv output and nix profile
 .direnv
+.nix-profile*
+
+# Ignore NixOS interactive test driver history
+**/.nixos-test-history
 
 # https://github.com/github/gitignore/blob/main/Jekyll.gitignore
 

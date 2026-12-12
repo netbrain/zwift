@@ -10,22 +10,22 @@ name: Build Jekyll site
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
-  group: pages
-  cancel-in-progress: true
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
 jobs:
   build:
-    runs-on: ubuntu-latest
+    name: Build documentation site
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
     defaults:
       run:
         working-directory: docs
     steps:
     - name: Checkout repository code
-      uses: actions/checkout@v7
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     - name: Setup Ruby
-      uses: ruby/setup-ruby@v1
+      uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1.348.0
       with:
         ruby-version: '3.4'
         bundler-cache: true
@@ -33,24 +33,31 @@ jobs:
         working-directory: ${{ github.workspace }}/docs
     - name: Setup Pages
       id: pages
-      uses: actions/configure-pages@v6
+      uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
     - name: Build with Jekyll
-      run: |
-        bundle install
-        bundle exec jekyll build --baseurl "${{ steps.pages.outputs.base_path }}"
       env:
         JEKYLL_ENV: production
+        BASE_PATH: ${{ steps.pages.outputs.base_path }}
+      shell: bash
+      run: |
+        bundle install
+        bundle exec jekyll build --baseurl "${BASE_PATH}"
     - name: Upload pages artifact
-      uses: actions/upload-pages-artifact@v5
+      uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
       with:
         path: docs/_site
   deploy:
-    runs-on: ubuntu-latest
+    name: Deploy documentation site
+    runs-on: ubuntu-26.04
     needs: build
+    timeout-minutes: 5
+    permissions:
+      pages: write # to deploy to pages
+      id-token: write # to verify the deployment originates from an appropriate source
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
     - name: Deploy to github pages
       id: deployment
-      uses: actions/deploy-pages@v5
+      uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

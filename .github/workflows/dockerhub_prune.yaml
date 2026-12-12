@@ -3,21 +3,33 @@ name: Docker Hub prune
 'on':
   workflow_dispatch:
   schedule:
-  - cron: 0 0 * * 0 # weekly on Sundays
+  - cron: 47 2 * * 0 # on Sundays, at 02:47
+permissions: {}
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
 jobs:
   prune:
-    if: github.repository == 'netbrain/zwift'
-    runs-on: ubuntu-latest
+    name: Prune old tags
+    if: ${{ github.repository == 'netbrain/zwift' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    environment:
+      name: dockerhub
+      deployment: false
     env:
       REPO: netbrain/zwift
       MAX_AGE_DAYS: 365
+      USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
+      PASSWORD: ${{ secrets.DOCKERHUB_TOKEN }}
     steps:
     - name: Prune old Docker Hub tags
+      shell: bash
       run: |
         # Authenticate and get JWT token
         token="$(curl -sf -X POST "https://hub.docker.com/v2/users/login" \
             -H "Content-Type: application/json" \
-            -d "{\"username\":\"${{ secrets.DOCKERHUB_USERNAME }}\",\"password\":\"${{ secrets.DOCKERHUB_TOKEN }}\"}" \
+            -d "{\"username\":\"${USERNAME}\",\"password\":\"${PASSWORD}\"}" \
             | jq -r '.token')"
 
         if [[ -z ${token} ]] || [[ ${token} == "null" ]]; then

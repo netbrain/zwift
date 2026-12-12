@@ -3,28 +3,39 @@ name: Zwift updater
 'on':
   workflow_dispatch:
   schedule:
-  - cron: 0 * * * *
+  - cron: 7 * * * * # every hour at xx:07
+permissions:
+  contents: read
 concurrency:
   group: zwift-container-image
+  queue: max
 jobs:
   zwift_updater:
-    if: github.repository == 'netbrain/zwift'
-    runs-on: ubuntu-22.04
+    name: Update Zwift
+    if: ${{ github.repository == 'netbrain/zwift' }}
+    runs-on: ubuntu-26.04
     timeout-minutes: 360
+    environment:
+      name: dockerhub
+      url: https://hub.docker.com/r/netbrain/zwift
+      deployment: false # TODO true if zwift update available
     steps:
     - name: Login to Docker Hub
-      uses: docker/login-action@v4
+      uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
       with:
-        username: ${{ secrets.DOCKERHUB_USERNAME }}
+        username: ${{ vars.DOCKERHUB_USERNAME }}
         password: ${{ secrets.DOCKERHUB_TOKEN }}
     - name: Install dependencies
+      shell: bash
       run: sudo apt-get install -y x11-xserver-utils x11-apps
-    - uses: netbrain/free-disk-space-action@v0.0.1
+    - uses: netbrain/free-disk-space-action@3df467d22c8bf53e17b6aaa675d7c1c05a460040 # v0.0.1
     - name: Check for zwift update
+      id: update
+      shell: bash
       run: |
         export DISPLAY=":99"
 
-        version="$(curl -s http://cdn.zwift.com/gameassets/Zwift_Updates_Root/Zwift_ver_cur.xml \
+        version="$(curl -s https://cdn.zwift.com/gameassets/Zwift_Updates_Root/Zwift_ver_cur.xml \
             | grep -oP 'sversion="\K.*?(?=")' | cut -f 1 -d ' ')"
         image_version="$(curl -s https://hub.docker.com/v2/repositories/netbrain/zwift/tags/ | jq -r '.results[1].name')"
         build_date="$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
@@ -45,6 +56,7 @@ jobs:
         xhost +
         docker run \
             --name zwift-update \
+            --security-opt seccomp=unconfined \
             -e DISPLAY="${DISPLAY}" \
             -e CONTAINER_TOOL="docker" \
             --device="/dev/dri" \

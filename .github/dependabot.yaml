@@ -8,6 +8,8 @@ updates:
     day: sunday
     time: !!str 05:17
     timezone: UTC
+  cooldown:
+    default-days: 7
   groups:
     documentation-site:
       patterns:
@@ -19,6 +21,8 @@ updates:
     day: sunday
     time: !!str 05:17
     timezone: UTC
+  cooldown:
+    default-days: 7
 - package-ecosystem: github-actions
   directory: /
   schedule:
@@ -26,6 +30,8 @@ updates:
     day: sunday
     time: !!str 05:17
     timezone: UTC
+  cooldown:
+    default-days: 7
 - package-ecosystem: nix
   directory: /
   schedule:
@@ -33,3 +39,5 @@ updates:
     day: sunday
     time: !!str 05:17
     timezone: UTC
+  cooldown:
+    default-days: 7
