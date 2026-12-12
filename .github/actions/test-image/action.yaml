@@ -1,16 +1,93 @@
 ---
 name: Test image
-description: Test Zwift image
+description: Visual test for Zwift image
 inputs:
   image:
     description: image to test
     required: true
+  number-of-screenshots:
+    description: number of screenshots to take
+    required: false
+    default: 30
+  reference-screenshot:
+    description: reference screenshot
+    required: false
+    default: tests/zwift-visual-test/reference-screenshot.png
 runs:
   using: composite
   steps:
-  - name: Test image
+  - name: Install dependencies
+    shell: bash
+    run: sudo apt-get update && sudo apt-get install -y imagemagick
+  - name: Start Zwift and capture screenshot
     env:
       IMAGE: ${{ inputs.image }}
+      NUM_SCREENSHOTS: ${{ inputs.number-of-screenshots }}
+      SCREENSHOT_DELAY: 1
     shell: bash
     run: |
-      echo "TODO: Test ${IMAGE}"
+      xvfb-run --auto-servernum --server-args="-ac -screen 0 800x600x24" bash -ec "
+          docker run \
+              --rm \
+              -d \
+              --name zwift-visual-test \
+              --security-opt seccomp=unconfined \
+              -e DISPLAY=\${DISPLAY} \
+              -e XAUTHORITY=\${XAUTHORITY} \
+              -e CONTAINER_TOOL=docker \
+              -e WINE_DISABLE_EGL=1 \
+              -e ZWIFT_NO_GAMEMODE=1 \
+              --device=/dev/dri \
+              -v /tmp/.X11-unix:/tmp/.X11-unix \
+              -v \${XAUTHORITY}:\${XAUTHORITY} \
+              ${IMAGE}
+          for i in \$(seq 1 ${NUM_SCREENSHOTS}); do
+              echo \"Taking screenshot \${i} of ${NUM_SCREENSHOTS}\"
+              magick import -window root zwift-screenshot-\$((i - 1)).png
+              sleep ${SCREENSHOT_DELAY}
+          done
+          docker kill zwift-visual-test || echo \"::warning::Zwift container crashed!\"
+      "
+  - name: Compare to reference screenshot
+    env:
+      NUM_SCREENSHOTS: ${{ inputs.number-of-screenshots }}
+      REFERENCE_SCREENSHOT: ${{ inputs.reference-screenshot }}
+      IMAGE_MASK: rectangle 25,425 775,500
+      MAX_DEVIATION: 5%
+    shell: bash
+    run: |
+      match_index="${NUM_SCREENSHOTS}"
+      magick -size 800x600 xc:white -draw "${IMAGE_MASK}" zwift-screenshot-mask.png
+      for i in $(seq 0 "$((NUM_SCREENSHOTS - 1))"); do
+          if different_pixels="$(magick compare \
+              -metric AE \
+              -fuzz "${MAX_DEVIATION}" \
+              -read-mask zwift-screenshot-mask.png \
+              "${REFERENCE_SCREENSHOT}" \
+              "zwift-screenshot-${i}.png" \
+              screenshot-diff.png \
+              2>&1
+          )" && [[ ${different_pixels} == "0 (0)" ]]; then
+              echo "Checking screenshot $((i+1)) of ${NUM_SCREENSHOTS}: MATCH"
+              match_index="${i}"
+              break
+          else
+              echo "Checking screenshot $((i+1)) of ${NUM_SCREENSHOTS}: NO MATCH"
+          fi
+      done
+      if [[ ${match_index} -lt ${NUM_SCREENSHOTS} ]]; then
+          echo "Found matching screenshot zwift-screenshot-${match_index}.png, test succeeded!"
+          cp "zwift-screenshot-${match_index}.png" "matched-screenshot-${match_index}.png"
+      else
+          echo "::error::All screenshots differ from the reference image!"
+          exit 1
+      fi
+  - name: Upload screenshots
+    if: ${{ !cancelled() }}
+    uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+    with:
+      if-no-files-found: error
+      name: zwift-screenshots
+      path: |
+        ${{ inputs.reference-screenshot }}
+        *.png
