@@ -170,6 +170,9 @@ cleanup() {
     msgbox info "Removing installation artifacts"
     rm -f -- "/tmp/ZwiftSetup.exe" || true
     rm -rf -- "/home/user/.cache/winetricks" || true
+    # the registry is written while building the image, where there is no gpu, so hardware decoders
+    # (e.g. nvh264dec) are cached as unavailable and never rescanned, let the container rebuild it
+    rm -rf -- "/home/user/.cache/gstreamer-1.0" || true
     rm -rf -- "${WINE_USER_HOME}/AppData/Local/Temp/"* || true
     rm -rf -- "${ZWIFT_DATA_DIR:?}/"* || true
 }
