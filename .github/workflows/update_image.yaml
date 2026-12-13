@@ -1,5 +1,5 @@
 ---
-name: Build 🡺 Deploy
+name: Zwift updater
 'on':
   pull_request:
   push:
