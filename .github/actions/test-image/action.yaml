@@ -46,6 +46,7 @@ runs:
           docker kill zwift-visual-test || echo \"::warning::Zwift container crashed!\"
       "
   - name: Compare to reference screenshot
+    id: visual-test
     env:
       NUM_SCREENSHOTS: ${{ inputs.number-of-screenshots }}
       REFERENCE_SCREENSHOT: reference-screenshot.png
@@ -87,3 +88,24 @@ runs:
       if-no-files-found: error
       name: zwift-screenshots
       path: tests/zwift-visual-test/*.png
+  - name: Report
+    if: ${{ !cancelled() }}
+    env:
+      VISUAL_TEST_STATUS: ${{ steps.visual-test.conclusion }}
+    shell: bash
+    run: |
+      {
+          declare -A conclusion_map=(
+              ["success"]="PASS"
+              ["failure"]="FAIL"
+              ["cancelled"]="ABORT"
+              ["skipped"]="SKIP"
+          )
+
+          echo "### Test"
+          echo ""
+          echo "| Test                    | Status                                     |"
+          echo "|:------------------------|:-------------------------------------------|"
+          echo "| :clipboard: Visual test | ${conclusion_map["${VISUAL_TEST_STATUS}"]} |"
+          echo ""
+      } >> "${GITHUB_STEP_SUMMARY}"
