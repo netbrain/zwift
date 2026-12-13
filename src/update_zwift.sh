@@ -174,7 +174,6 @@ cleanup() {
     # (e.g. nvh264dec) are cached as unavailable and never rescanned, let the container rebuild it
     rm -rf -- "/home/user/.cache/gstreamer-1.0" || true
     rm -rf -- "${WINE_USER_HOME}/AppData/Local/Temp/"* || true
-    rm -rf -- "${ZWIFT_DATA_DIR:?}/"* || true
 }
 
 trap cleanup EXIT
