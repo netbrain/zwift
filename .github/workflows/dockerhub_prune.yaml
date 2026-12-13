@@ -146,41 +146,41 @@ jobs:
         REPO: ${{ vars.DOCKERHUB_REPOSITORY }}
       shell: bash
       run: |
-        [[ ${MAX_AGE_DAYS} -eq 0 ]] && days_limit="no limit" || days_limit="${MAX_AGE_DAYS} days"
-        [[ ${MAX_COUNT} -eq 0 ]] && count_limit="no limit" || count_limit="${MAX_COUNT}"
-
         {
+            [[ ${MAX_AGE_DAYS} -eq 0 ]] && days_limit="no limit" || days_limit="${MAX_AGE_DAYS} days"
+            [[ ${MAX_COUNT} -eq 0 ]] && count_limit="no limit" || count_limit="${MAX_COUNT}"
+
             echo "- Repository: ${REPO}"
             echo "- Maximum age: ${days_limit}"
             echo "- Maximum versions: ${count_limit}"
             echo ""
             echo "| Version | Age (days) | Status |"
             echo "|:--------|-----------:|:------:|"
+
+            IFS=" " read -ra versions_array <<< "${VERSIONS}"
+            if [[ ${#versions_array[@]} -eq 0 ]]; then
+                echo "| - | - | - |"
+            fi
+
+            declare -A status_icons=(
+                ["protected"]=":lock:"
+                ["keep"]=":heavy_check_mark:"
+                ["delete"]=":no_entry_sign:"
+                ["delete_failed"]=":warning:"
+            )
+
+            deleted=0
+            for version_info in "${versions_array[@]}" ; do
+                IFS=":" read -r _ version age status <<< "${version_info}"
+                [[ ${status} == "delete" ]] && ((deleted++)) || true
+                echo "| ${version} | ${age} | ${status_icons["${status}"]} |"
+            done
+
+            echo ""
+
+            if [[ ${DRY_RUN} == "true" ]]; then
+                echo "Dry-run: Would delete ${deleted} versions."
+            else
+                echo "Deleted ${deleted} versions."
+            fi
         } >> "${GITHUB_STEP_SUMMARY}"
-
-        IFS=" " read -ra versions_array <<< "${VERSIONS}"
-        if [[ ${#versions_array[@]} -eq 0 ]]; then
-            echo "| - | - | - |" >> "${GITHUB_STEP_SUMMARY}"
-        fi
-
-        declare -A status_icons=(
-            ["protected"]=":lock:"
-            ["keep"]=":heavy_check_mark:"
-            ["delete"]=":no_entry_sign:"
-            ["delete_failed"]=":warning:"
-        )
-
-        deleted=0
-        for version_info in "${versions_array[@]}" ; do
-            IFS=":" read -r _ version age status <<< "${version_info}"
-            [[ ${status} == "delete" ]] && ((deleted++)) || true
-            echo "| ${version} | ${age} | ${status_icons["${status}"]} |" >> "${GITHUB_STEP_SUMMARY}"
-        done
-
-        echo "" >> "${GITHUB_STEP_SUMMARY}"
-
-        if [[ ${DRY_RUN} == "true" ]]; then
-            echo "Dry-run: Would delete ${deleted} versions." >> "${GITHUB_STEP_SUMMARY}"
-        else
-            echo "Deleted ${deleted} versions." >> "${GITHUB_STEP_SUMMARY}"
-        fi

@@ -111,6 +111,37 @@ runs:
           echo "update_zwift=${update_zwift}"
           echo "update_scripts=${update_scripts}"
       } >> "${GITHUB_OUTPUT}"
+  - name: Report
+    env:
+      FORCE_REBUILD: ${{ inputs.rebuild }}
+      BUNDLED_ZWIFT: ${{ steps.bundled-metadata.outputs.zwift }}
+      LATEST_ZWIFT: ${{ steps.latest-metadata.outputs.zwift }}
+      REBUILD_IMAGE: ${{ steps.check.outputs.rebuild_image }}
+      UPDATE_ZWIFT: ${{ steps.check.outputs.update_zwift }}
+      UPDATE_SCRIPTS: ${{ steps.check.outputs.update_scripts }}
+    shell: bash
+    run: |
+      {
+          echo "Build"
+          echo ""
+          if [[ ${REBUILD_IMAGE} -eq 1 ]]; then
+              if [[ ${FORCE_REBUILD} == "true" ]]; then
+                  echo "- :building_construction: Building image: Force rebuild requested"
+              else
+                  echo "- :building_construction: Building image: Dockerfile changed"
+              fi
+          elif [[ ${UPDATE_ZWIFT} -eq 1 ]] || [[ ${UPDATE_SCRIPTS} -eq 1 ]]; then
+              if [[ ${UPDATE_ZWIFT} -eq 1 ]]; then
+                  echo "- :recycle: Updating Zwift from v${BUNDLED_ZWIFT} to v${LATEST_ZWIFT}"
+              fi
+              if [[ ${UPDATE_SCRIPTS} -eq 1 ]]; then
+                  echo "- :recycle: Updating scripts"
+              fi
+          else
+              echo "- :heavy_check_mark: Nothing to do, image is up-to-date!"
+          fi
+          echo ""
+      } >> "${GITHUB_STEP_SUMMARY}"
   - name: Build image
     if: ${{ steps.check.outputs.rebuild_image == '1' }}
     env:
@@ -217,13 +248,13 @@ runs:
       updated=0
 
       # always tag as latest
-      if [[ ${BUILD_IMAGE} == "1" ]] || [[ ${UPDATE_SCRIPTS} == "1" ]] || [[ ${UPDATE_ZWIFT} == "1" ]]; then
+      if [[ ${BUILD_IMAGE} -eq 1 ]] || [[ ${UPDATE_SCRIPTS} -eq 1 ]] || [[ ${UPDATE_ZWIFT} -eq 1 ]]; then
           tags="${tags},latest"
           updated=1
       fi
 
       # only tag as zwift version in case of full rebuild or zwift update
-      if [[ ${BUILD_IMAGE} == "1" ]] || [[ ${UPDATE_ZWIFT} == "1" ]]; then
+      if [[ ${BUILD_IMAGE} -eq 1 ]] || [[ ${UPDATE_ZWIFT} -eq 1 ]]; then
           tags="${tags},${VERSION}"
           docker tag "${IMAGE}:latest" "${IMAGE}:${VERSION}"
       fi

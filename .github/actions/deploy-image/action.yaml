@@ -17,7 +17,11 @@ runs:
       TAGS: ${{ inputs.tags }}
     shell: bash
     run: |
+      echo "Deploy" >> "${GITHUB_STEP_SUMMARY}"
+      echo "" >> "${GITHUB_STEP_SUMMARY}"
       IFS=',' read -ra tags_list <<< "${TAGS}"
       for tag in "${tags_list[@]}"; do
           docker push "${IMAGE}:${tag}"
+          echo "- :pushpin: ${IMAGE}:${tag}" >> "${GITHUB_STEP_SUMMARY}"
       done
+      echo "" >> "${GITHUB_STEP_SUMMARY}"
