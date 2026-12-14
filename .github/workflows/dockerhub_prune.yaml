@@ -30,8 +30,8 @@ concurrency:
   cancel-in-progress: false
 env:
   KEEP_LATEST: ${{ github.event_name != 'workflow_dispatch' || inputs.keep-latest }}
-  MAX_AGE_DAYS: ${{ github.event_name == 'workflow_dispatch' && inputs.max-age-days || 365 }}
-  MAX_COUNT: ${{ github.event_name == 'workflow_dispatch' && inputs.max-versions || 0 }}
+  MAX_AGE_DAYS: ${{ case(github.event_name == 'workflow_dispatch', inputs.max-age-days, '365') }}
+  MAX_COUNT: ${{ case(github.event_name == 'workflow_dispatch', inputs.max-versions, '0') }}
 jobs:
   prune:
     name: Prune old tags

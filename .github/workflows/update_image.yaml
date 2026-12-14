@@ -17,7 +17,7 @@ name: Zwift updater
 permissions:
   contents: read
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || 'deploy' }}
+  group: ${{ github.workflow }}-${{ case(github.event_name == 'pull_request', github.event.pull_request.number, 'deploy') }}
   queue: max
 env:
   MANUAL_REBUILD: ${{ github.event_name == 'workflow_dispatch' && inputs.rebuild }}
@@ -30,7 +30,7 @@ jobs:
     outputs:
       updated: ${{ steps.build.outputs.updated }}
     environment:
-      name: ${{ github.event_name == 'pull_request' && 'staging' || 'dockerhub' }}
+      name: ${{ case(github.event_name == 'pull_request', 'staging', 'dockerhub') }}
       deployment: false
     steps:
     - name: Free diskspace on runner
