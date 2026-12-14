@@ -35,14 +35,14 @@ runs:
 
       zwift="$(jq -r '.["org.opencontainers.image.version"] // empty' <<< "${image_labels}")"
       commit="$(jq -r '.["org.opencontainers.image.revision"] // empty' <<< "${image_labels}")"
-      dockerfile="$(jq -r '.["io.github.netbrain.zwift.dockerfile"] // empty' <<< "${image_labels}")"
-      scripts="$(jq -r '.["io.github.netbrain.zwift.scripts"] // empty' <<< "${image_labels}")"
+      dockerfile_commit="$(jq -r '.["io.github.netbrain.zwift.dockerfile"] // empty' <<< "${image_labels}")"
+      embedded_files_checksum="$(jq -r '.["io.github.netbrain.zwift.embedded"] // empty' <<< "${image_labels}")"
 
       {
           echo "zwift=${zwift}"
           echo "commit=${commit}"
-          echo "dockerfile=${dockerfile}"
-          echo "scripts=${scripts}"
+          echo "dockerfile_commit=${dockerfile_commit}"
+          echo "embedded_files_checksum=${embedded_files_checksum}"
       } >> "${GITHUB_OUTPUT}"
   - name: Gather latest metadata
     id: latest-metadata
@@ -52,30 +52,31 @@ runs:
     run: |
       zwift="$(curl -s "${ZWIFT_VERSION_URL}" | grep -oP 'sversion="\K.*?(?=")' | cut -f 1 -d ' ')"
       commit="$(git rev-parse HEAD)"
-      dockerfile="$(git rev-parse HEAD:src/Dockerfile)"
+      dockerfile_commit="$(git rev-parse HEAD:src/Dockerfile)"
 
-      declare -A scripts_map=(
+      declare -A embedded_files_map=(
+          ["/etc/pulse/client.conf"]="src/pulse-client.conf"
           ["/bin/entrypoint"]="src/entrypoint.sh"
           ["/bin/zwift-auth"]="src/zwift-auth.sh"
           ["/bin/update_zwift.sh"]="src/update_zwift.sh"
           ["/bin/run_zwift.sh"]="src/run_zwift.sh"
       )
 
-      declare -a scripts_list=()
-      scripts_map_flattened=""
-      for image_script in "${!scripts_map[@]}"; do
-          local_script="${scripts_map["${image_script}"]}"
-          scripts_list+=("${local_script}")
-          scripts_map_flattened="${scripts_map_flattened},${image_script}:${local_script}"
+      declare -a embedded_files_list=()
+      embedded_files_map_flattened=""
+      for image_file in "${!embedded_files_map[@]}"; do
+          local_file="${embedded_files_map["${image_file}"]}"
+          embedded_files_list+=("${local_file}")
+          embedded_files_map_flattened="${embedded_files_map_flattened},${image_file}:${local_file}"
       done
-      scripts="$(sha256sum "${scripts_list[@]}" | sort | sha256sum | cut -wf1)"
+      embedded_files_checksum="$(sha256sum "${embedded_files_list[@]}" | sort | sha256sum | cut -wf1)"
 
       {
           echo "zwift=${zwift}"
           echo "commit=${commit}"
-          echo "dockerfile=${dockerfile}"
-          echo "scripts_map=${scripts_map_flattened#,}"
-          echo "scripts=${scripts}"
+          echo "dockerfile_commit=${dockerfile_commit}"
+          echo "embedded_files_map=${embedded_files_map_flattened#,}"
+          echo "embedded_files_checksum=${embedded_files_checksum}"
       } >> "${GITHUB_OUTPUT}"
   - name: Check up-to-date
     id: check
@@ -83,25 +84,25 @@ runs:
       FORCE_REBUILD: ${{ inputs.rebuild }}
       BUNDLED_ZWIFT: ${{ steps.bundled-metadata.outputs.zwift }}
       BUNDLED_COMMIT: ${{ steps.bundled-metadata.outputs.commit }}
-      BUNDLED_DOCKERFILE: ${{ steps.bundled-metadata.outputs.dockerfile }}
-      BUNDLED_SCRIPTS: ${{ steps.bundled-metadata.outputs.scripts }}
+      BUNDLED_DOCKERFILE_COMMIT: ${{ steps.bundled-metadata.outputs.dockerfile_commit }}
+      BUNDLED_FILES_CHECKSUM: ${{ steps.bundled-metadata.outputs.embedded_files_checksum }}
       LATEST_ZWIFT: ${{ steps.latest-metadata.outputs.zwift }}
       LATEST_COMMIT: ${{ steps.latest-metadata.outputs.commit }}
-      LATEST_DOCKERFILE: ${{ steps.latest-metadata.outputs.dockerfile }}
-      LATEST_SCRIPTS: ${{ steps.latest-metadata.outputs.scripts }}
+      LATEST_DOCKERFILE_COMMIT: ${{ steps.latest-metadata.outputs.dockerfile_commit }}
+      LATEST_FILES_CHECKSUM: ${{ steps.latest-metadata.outputs.embedded_files_checksum }}
     shell: bash
     run: |
       rebuild_image=0
       update_zwift=0
-      update_scripts=0
+      update_embedded_files=0
 
       if [[ ${FORCE_REBUILD} == "true" ]]; then
           rebuild_image=1
       elif [[ ${BUNDLED_COMMIT} == "${LATEST_COMMIT}" ]]; then
           [[ ${BUNDLED_ZWIFT} != "${LATEST_ZWIFT}" ]] && update_zwift=1
-      elif [[ ${BUNDLED_DOCKERFILE} == "${LATEST_DOCKERFILE}" ]]; then
+      elif [[ ${BUNDLED_DOCKERFILE_COMMIT} == "${LATEST_DOCKERFILE_COMMIT}" ]]; then
           [[ ${BUNDLED_ZWIFT} != "${LATEST_ZWIFT}" ]] && update_zwift=1
-          [[ ${BUNDLED_SCRIPTS} != "${LATEST_SCRIPTS}" ]] && update_scripts=1
+          [[ ${BUNDLED_FILES_CHECKSUM} != "${LATEST_FILES_CHECKSUM}" ]] && update_embedded_files=1
       else
           rebuild_image=1
       fi
@@ -109,7 +110,7 @@ runs:
       {
           echo "rebuild_image=${rebuild_image}"
           echo "update_zwift=${update_zwift}"
-          echo "update_scripts=${update_scripts}"
+          echo "update_embedded_files=${update_embedded_files}"
       } >> "${GITHUB_OUTPUT}"
   - name: Report
     env:
@@ -118,7 +119,7 @@ runs:
       LATEST_ZWIFT: ${{ steps.latest-metadata.outputs.zwift }}
       REBUILD_IMAGE: ${{ steps.check.outputs.rebuild_image }}
       UPDATE_ZWIFT: ${{ steps.check.outputs.update_zwift }}
-      UPDATE_SCRIPTS: ${{ steps.check.outputs.update_scripts }}
+      UPDATE_EMBEDDED_FILES: ${{ steps.check.outputs.update_embedded_files }}
     shell: bash
     run: |
       {
@@ -130,12 +131,12 @@ runs:
               else
                   echo "- :building_construction: Building image: Dockerfile changed"
               fi
-          elif [[ ${UPDATE_ZWIFT} -eq 1 ]] || [[ ${UPDATE_SCRIPTS} -eq 1 ]]; then
+          elif [[ ${UPDATE_ZWIFT} -eq 1 ]] || [[ ${UPDATE_EMBEDDED_FILES} -eq 1 ]]; then
               if [[ ${UPDATE_ZWIFT} -eq 1 ]]; then
                   echo "- :recycle: Updating Zwift from v${BUNDLED_ZWIFT} to v${LATEST_ZWIFT}"
               fi
-              if [[ ${UPDATE_SCRIPTS} -eq 1 ]]; then
-                  echo "- :recycle: Updating scripts"
+              if [[ ${UPDATE_EMBEDDED_FILES} -eq 1 ]]; then
+                  echo "- :recycle: Updating embedded files"
               fi
           else
               echo "- :heavy_check_mark: Nothing to do, image is up-to-date!"
@@ -150,8 +151,8 @@ runs:
       IMAGE: ${{ format('{0}/{1}:latest', inputs.registry, inputs.repository) }}
       VERSION: ${{ steps.latest-metadata.outputs.zwift }}
       COMMIT: ${{ steps.latest-metadata.outputs.commit }}
-      DOCKERFILE: ${{ steps.latest-metadata.outputs.dockerfile }}
-      SCRIPTS: ${{ steps.latest-metadata.outputs.scripts }}
+      DOCKERFILE_COMMIT: ${{ steps.latest-metadata.outputs.dockerfile_commit }}
+      EMBEDDED_FILES_CHECKSUM: ${{ steps.latest-metadata.outputs.embedded_files_checksum }}
     shell: bash
     run: |
       docker build -t "${REPO}:build" src/
@@ -176,34 +177,34 @@ runs:
           --change="LABEL org.opencontainers.image.revision=${COMMIT}" \
           --change="LABEL org.opencontainers.image.version=${VERSION}" \
           --change="LABEL org.opencontainers.image.source=https://github.com/${GITHUB_REPO}" \
-          --change="LABEL io.github.netbrain.zwift.dockerfile=${DOCKERFILE}" \
-          --change="LABEL io.github.netbrain.zwift.scripts=${SCRIPTS}" \
+          --change="LABEL io.github.netbrain.zwift.dockerfile=${DOCKERFILE_COMMIT}" \
+          --change="LABEL io.github.netbrain.zwift.embedded=${EMBEDDED_FILES_CHECKSUM}" \
           --change='CMD [""]' \
           -m "build from zwift ${VERSION} and commit ${COMMIT}" \
           zwift-build \
           "${IMAGE}"
-  - name: Update scripts
-    if: ${{ steps.check.outputs.update_scripts == '1' }}
+  - name: Update embedded files
+    if: ${{ steps.check.outputs.update_embedded_files == '1' }}
     env:
       IMAGE: ${{ format('{0}/{1}:latest', inputs.registry, inputs.repository) }}
-      SCRIPTS_MAP: ${{ steps.latest-metadata.outputs.scripts_map }}
-      SCRIPTS: ${{ steps.latest-metadata.outputs.scripts }}
+      EMBEDDED_FILES_MAP: ${{ steps.latest-metadata.outputs.embedded_files_map }}
+      EMBEDDED_FILES_CHECKSUM: ${{ steps.latest-metadata.outputs.embedded_files_checksum }}
     shell: bash
     run: |
-      docker create --name zwift-scripts "${IMAGE}"
+      docker create --name zwift-embedded-files "${IMAGE}"
 
-      IFS=',' read -ra script_pairs <<< "${SCRIPTS_MAP}"
-      for script_pair in "${script_pairs[@]}"; do
-          IFS=':' read -r image_script local_script <<< "${script_pair}"
-          docker cp "${local_script}" "zwift-scripts:${image_script}"
+      IFS=',' read -ra embedded_file_pairs <<< "${EMBEDDED_FILES_MAP}"
+      for file_pair in "${embedded_file_pairs[@]}"; do
+          IFS=':' read -r image_file local_file <<< "${file_pair}"
+          docker cp "${local_file}" "zwift-embedded-files:${image_file}"
       done
 
       build_date="$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
       docker commit \
           --change="LABEL org.opencontainers.image.created=${build_date}" \
-          --change="LABEL io.github.netbrain.zwift.scripts=${SCRIPTS}" \
-          -m "update scripts to ${SCRIPTS}" \
-          zwift-scripts \
+          --change="LABEL io.github.netbrain.zwift.embedded=${EMBEDDED_FILES_CHECKSUM}" \
+          -m "update embedded files to ${EMBEDDED_FILES_CHECKSUM}" \
+          zwift-embedded-files \
           "${IMAGE}"
   - name: Update Zwift
     if: ${{ steps.check.outputs.update_zwift == '1' }}
@@ -238,7 +239,7 @@ runs:
     id: tags
     env:
       BUILD_IMAGE: ${{ steps.check.outputs.rebuild_image }}
-      UPDATE_SCRIPTS: ${{ steps.check.outputs.update_scripts }}
+      UPDATE_EMBEDDED_FILES: ${{ steps.check.outputs.update_embedded_files }}
       UPDATE_ZWIFT: ${{ steps.check.outputs.update_zwift }}
       IMAGE: ${{ format('{0}/{1}', inputs.registry, inputs.repository) }}
       VERSION: ${{ steps.latest-metadata.outputs.zwift }}
@@ -248,7 +249,7 @@ runs:
       updated=0
 
       # always tag as latest
-      if [[ ${BUILD_IMAGE} -eq 1 ]] || [[ ${UPDATE_SCRIPTS} -eq 1 ]] || [[ ${UPDATE_ZWIFT} -eq 1 ]]; then
+      if [[ ${BUILD_IMAGE} -eq 1 ]] || [[ ${UPDATE_EMBEDDED_FILES} -eq 1 ]] || [[ ${UPDATE_ZWIFT} -eq 1 ]]; then
           tags="${tags},latest"
           updated=1
       fi
