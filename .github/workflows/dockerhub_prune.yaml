@@ -169,17 +169,27 @@ jobs:
             )
 
             deleted=0
+            delete_failed=0
             for version_info in "${versions_array[@]}" ; do
                 IFS=":" read -r tag age status <<< "${version_info}"
                 [[ ${status} == "delete" ]] && ((deleted++)) || true
-                echo "| ${version} | ${age} | ${status_icons["${status}"]} |"
+                [[ ${status} == "delete_failed" ]] && ((delete_failed++)) || true
+                echo "| ${tag} | ${age} | ${status_icons["${status}"]} |"
             done
 
             echo ""
 
+            echo "> [!NOTE]"
             if [[ ${DRY_RUN} == "true" ]]; then
-                echo "Dry-run: Would delete ${deleted} versions."
+                echo "> Dry-run: Would delete ${deleted} tags."
             else
-                echo "Deleted ${deleted} versions."
+                echo "> Deleted ${deleted} tags."
+            fi
+            echo ""
+
+            if [[ ${delete_failed} -gt 0 ]]; then
+                echo "> [!WARNING]"
+                echo "> Failed to delete ${delete_failed} tags."
+                echo ""
             fi
         } >> "${GITHUB_STEP_SUMMARY}"
