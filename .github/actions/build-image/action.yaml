@@ -123,23 +123,23 @@ runs:
     shell: bash
     run: |
       {
-          echo "Build"
+          echo "### Build"
           echo ""
           if [[ ${REBUILD_IMAGE} -eq 1 ]]; then
               if [[ ${FORCE_REBUILD} == "true" ]]; then
-                  echo "- :building_construction: Building image: Force rebuild requested"
+                  echo ":building_construction: **Image:** Rebuild requested manually"
               else
-                  echo "- :building_construction: Building image: Dockerfile changed"
+                  echo ":building_construction: **Image:** Rebuild - Dockerfile changed"
               fi
           elif [[ ${UPDATE_ZWIFT} -eq 1 ]] || [[ ${UPDATE_EMBEDDED_FILES} -eq 1 ]]; then
               if [[ ${UPDATE_ZWIFT} -eq 1 ]]; then
-                  echo "- :recycle: Updating Zwift from v${BUNDLED_ZWIFT} to v${LATEST_ZWIFT}"
+                  echo ":recycle: **Zwift:** Update v${BUNDLED_ZWIFT} 🠚 v${LATEST_ZWIFT}"
               fi
               if [[ ${UPDATE_EMBEDDED_FILES} -eq 1 ]]; then
-                  echo "- :recycle: Updating embedded files"
+                  echo ":recycle: **Embedded files:** Update"
               fi
           else
-              echo "- :heavy_check_mark: Nothing to do, image is up-to-date!"
+              echo ":heavy_check_mark: **No changes needed** - the image is up-to-date"
           fi
           echo ""
       } >> "${GITHUB_STEP_SUMMARY}"

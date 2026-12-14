@@ -160,9 +160,9 @@ jobs:
             [[ ${MAX_AGE_DAYS} -eq 0 ]] && days_limit="no limit" || days_limit="${MAX_AGE_DAYS} days"
             [[ ${MAX_COUNT} -eq 0 ]] && count_limit="no limit" || count_limit="${MAX_COUNT}"
 
-            echo "- Repository: ${REPO}"
-            echo "- Maximum age: ${days_limit}"
-            echo "- Maximum versions: ${count_limit}"
+            echo "**Repository:** \`${REPO}\`"
+            echo "**Age limit:** ${days_limit}"
+            echo "**Version limit:** ${count_limit}"
             echo ""
             echo "| Tag | Age (days) | Status |"
             echo "|:----|-----------:|:------:|"
