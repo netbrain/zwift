@@ -77,15 +77,15 @@ jobs:
                 exit 1
             fi
 
-            if ! tag_rows="$(jq -r '.results[]? | [.name, .name, .last_updated] | @tsv' <<< "${response_body}")"; then
+            if ! tag_rows="$(jq -r '.results[]? | [.name, .last_updated] | @tsv' <<< "${response_body}")"; then
                 echo "::error::DockerHub returned invalid or unexpected data"
                 exit 1
             fi
 
             if [[ -n ${tag_rows} ]]; then
-                while IFS=$'\t' read -r image_id tag last_updated; do
+                while IFS=$'\t' read -r tag last_updated; do
                     updated_epoch="$(date -ud "${last_updated}" +%s)"
-                    versions_array+=("${image_id}:${tag}:${updated_epoch}")
+                    versions_array+=("${tag}:${updated_epoch}")
                 done <<< "${tag_rows}"
             fi
 
@@ -103,15 +103,14 @@ jobs:
         keep=0
 
         for i in $(seq 1 ${#versions_array[@]}); do
-            IFS=":" read -r id tag updated_epoch <<< "${versions_array[$((i - 1))]}"
+            IFS=":" read -r tag updated_epoch <<< "${versions_array[$((i - 1))]}"
             age_days="$(((today_epoch - updated_epoch) / 86400))"
             status="keep"
-            [[ ${tag} == "[untagged]-${id}" ]] && status="delete"
             [[ ${MAX_AGE_DAYS} -gt 0 ]] && [[ ${age_days} -gt ${MAX_AGE_DAYS} ]] && status="delete"
             [[ ${MAX_COUNT} -gt 0 ]] && [[ ${keep} -ge ${MAX_COUNT} ]] && status="delete"
-            [[ ${KEEP_LATEST} == "true" ]] && [[ ",${tag}," == *,latest,* ]] && status="protected"
+            [[ ${KEEP_LATEST} == "true" ]] && [[ ${tag} == "latest" ]] && status="protected"
             [[ ${status} != "delete" ]] && ((keep++)) || true
-            versions_array["$((i - 1))"]="${id}:${tag}:${age_days}:${status}"
+            versions_array["$((i - 1))"]="${tag}:${age_days}:${status}"
         done
 
         echo "VERSIONS=${versions_array[*]}" >> "${GITHUB_ENV}"
@@ -124,7 +123,7 @@ jobs:
       run: |
         IFS=" " read -ra versions_array <<< "${VERSIONS}"
         for i in $(seq 1 ${#versions_array[@]}); do
-            IFS=":" read -r id tag age status <<< "${versions_array[$((i - 1))]}"
+            IFS=":" read -r tag age status <<< "${versions_array[$((i - 1))]}"
             [[ ${status} != "delete" ]] && continue
             if ! http_code="$(
                 curl \
@@ -133,10 +132,10 @@ jobs:
                     --write-out "%{http_code}" \
                     --request DELETE \
                     --header "Authorization: Bearer ${JWT_TOKEN}" \
-                    "https://hub.docker.com/v2/repositories/${REPO}/tags/${id}/"
+                    "https://hub.docker.com/v2/repositories/${REPO}/tags/${tag}/"
             )" || [[ ${http_code} -ne 204 ]]; then
-                versions_array["$((i - 1))"]="${id}:${tag}:${age}:delete_failed"
-                echo "::warning::Failed to delete ${REPO}:${id} (HTTP ${http_code})"
+                versions_array["$((i - 1))"]="${tag}:${age}:delete_failed"
+                echo "::warning::Failed to delete ${REPO}:${tag} (HTTP ${http_code})"
             fi
         done
         echo "VERSIONS=${versions_array[*]}" >> "${GITHUB_ENV}"
@@ -154,8 +153,8 @@ jobs:
             echo "- Maximum age: ${days_limit}"
             echo "- Maximum versions: ${count_limit}"
             echo ""
-            echo "| Version | Age (days) | Status |"
-            echo "|:--------|-----------:|:------:|"
+            echo "| Tag | Age (days) | Status |"
+            echo "|:----|-----------:|:------:|"
 
             IFS=" " read -ra versions_array <<< "${VERSIONS}"
             if [[ ${#versions_array[@]} -eq 0 ]]; then
@@ -171,7 +170,7 @@ jobs:
 
             deleted=0
             for version_info in "${versions_array[@]}" ; do
-                IFS=":" read -r _ version age status <<< "${version_info}"
+                IFS=":" read -r tag age status <<< "${version_info}"
                 [[ ${status} == "delete" ]] && ((deleted++)) || true
                 echo "| ${version} | ${age} | ${status_icons["${status}"]} |"
             done
