@@ -1,6 +1,6 @@
 ---
 name: Test image
-description: Visual test for Zwift image
+description: Tests for Zwift image
 inputs:
   image:
     description: image to test
@@ -15,6 +15,71 @@ runs:
   - name: Install dependencies
     shell: bash
     run: sudo apt-get update && sudo apt-get install -y imagemagick
+  - name: Pull image if needed
+    env:
+      IMAGE: ${{ inputs.image }}
+    shell: bash
+    run: |
+      if ! docker image inspect "${IMAGE}" > /dev/null 2>&1; then
+          docker pull "${IMAGE}"
+      fi
+  - name: Gather image metadata
+    id: test-metadata
+    env:
+      IMAGE: ${{ inputs.image }}
+    shell: bash
+    run: |
+      labels="$(docker image inspect "${IMAGE}" --format '{{ json .Config.Labels }}')"
+
+      created="$(jq -r '.["org.opencontainers.image.created"] // empty' <<< "${labels}")"
+      zwift="$(jq -r '.["org.opencontainers.image.version"] // empty' <<< "${labels}")"
+      commit="$(jq -r '.["org.opencontainers.image.revision"] // empty' <<< "${labels}")"
+      dockerfile_commit="$(jq -r '.["io.github.netbrain.zwift.dockerfile"] // empty' <<< "${labels}")"
+      embedded_files_checksum="$(jq -r '.["io.github.netbrain.zwift.embedded"] // empty' <<< "${labels}")"
+
+      {
+          echo "created=${created}"
+          echo "zwift=${zwift}"
+          echo "commit=${commit}"
+          echo "dockerfile_commit=${dockerfile_commit}"
+          echo "embedded_files_checksum=${embedded_files_checksum}"
+      } >> "${GITHUB_OUTPUT}"
+  - name: Check if Zwift is installed
+    id: test-installed
+    env:
+      IMAGE: ${{ inputs.image }}
+      INSTALL_DIR: /home/user/.wine/drive_c/Program Files (x86)/Zwift
+      LABEL_VERSION: ${{ steps.test-metadata.outputs.zwift }}
+    shell: bash
+    working-directory: tests
+    run: |
+      # get installed Zwift version
+      container_id="$(docker create "${IMAGE}")"
+      version="Zwift_ver_cur.xml"
+      if docker cp "${container_id}:${INSTALL_DIR}/Zwift_ver_cur_filename.txt" Zwift_ver_cur_filename.txt; then
+          version="$(tr '\0' '\n' < Zwift_ver_cur_filename.txt)"
+      fi
+      installed_version=""
+      if docker cp "${container_id}:${INSTALL_DIR}/${version}" "${version}"; then
+          installed_version="$(grep -oP 'sversion="\K.*?(?=\s)' "${version}" 2> /dev/null | cut -f 1 -d ' ')"
+      fi
+      docker rm "${container_id}"
+
+      # Compare label version and installed version
+      exit_code=0
+      if [[ -z ${LABEL_VERSION} ]]; then
+          echo "::error::org.opencontainers.image.version label is missing!"
+          exit_code=1
+      fi
+      if [[ -z ${installed_version} ]]; then
+          echo "::error::Zwift is not installed in the image!"
+          exit_code=1
+      fi
+      if [[ ${LABEL_VERSION} != "${installed_version}" ]]; then
+          echo "::error::Zwift version in label (${LABEL_VERSION}) differs from installed version (${installed_version})!"
+          exit_code=1
+      fi
+      exit "${exit_code}"
   - name: Start Zwift and capture screenshot
     env:
       IMAGE: ${{ inputs.image }}
@@ -91,7 +156,14 @@ runs:
   - name: Report
     if: ${{ !cancelled() }}
     env:
-      VISUAL_TEST_STATUS: ${{ steps.visual-test.conclusion }}
+      IMAGE: ${{ inputs.image }}
+      CREATED: ${{ steps.test-metadata.outputs.created }}
+      VERSION: ${{ steps.test-metadata.outputs.version }}
+      COMMIT: ${{ steps.test-metadata.outputs.commit }}
+      DOCKERFILE_COMMIT: ${{ steps.test-metadata.outputs.dockerfile_commit }}
+      EMBEDDED_FILES_CHECKSUM: ${{ steps.test-metadata.outputs.embedded_files_checksum }}
+      ZWIFT_INSTALLED: ${{ steps.test-installed.conclusion }}
+      VISUAL_TEST: ${{ steps.visual-test.conclusion }}
     shell: bash
     run: |
       {
@@ -104,8 +176,16 @@ runs:
 
           echo "### Test"
           echo ""
-          echo "| Test                    | Status                                     |"
-          echo "|:------------------------|:-------------------------------------------|"
-          echo "| :clipboard: Visual test | ${conclusion_map["${VISUAL_TEST_STATUS}"]} |"
+          echo "**Image:** ${IMAGE}"
+          echo "**Created at:** ${CREATED}"
+          echo "**Version:** ${VERSION}"
+          echo "**Commit:** ${COMMIT}"
+          echo "**Dockerfile commit:** ${DOCKERFILE_COMMIT}"
+          echo "**Embedded files hash:** ${EMBEDDED_FILES_CHECKSUM}"
+          echo ""
+          echo "| Test                                                      | Status                                  |"
+          echo "|:----------------------------------------------------------|:----------------------------------------|"
+          echo "| :clipboard: The expected Zwift version is installed       | ${conclusion_map["${ZWIFT_INSTALLED}"]} |"
+          echo "| :clipboard: Zwift launches and renders its loading screen | ${conclusion_map["${VISUAL_TEST}"]}     |"
           echo ""
       } >> "${GITHUB_STEP_SUMMARY}"
