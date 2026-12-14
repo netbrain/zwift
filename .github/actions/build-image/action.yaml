@@ -187,6 +187,7 @@ runs:
     if: ${{ steps.check.outputs.update_embedded_files == '1' }}
     env:
       IMAGE: ${{ format('{0}/{1}:latest', inputs.registry, inputs.repository) }}
+      COMMIT: ${{ steps.latest-metadata.outputs.commit }}
       EMBEDDED_FILES_MAP: ${{ steps.latest-metadata.outputs.embedded_files_map }}
       EMBEDDED_FILES_CHECKSUM: ${{ steps.latest-metadata.outputs.embedded_files_checksum }}
     shell: bash
@@ -202,6 +203,7 @@ runs:
       build_date="$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
       docker commit \
           --change="LABEL org.opencontainers.image.created=${build_date}" \
+          --change="LABEL org.opencontainers.image.revision=${COMMIT}" \
           --change="LABEL io.github.netbrain.zwift.embedded=${EMBEDDED_FILES_CHECKSUM}" \
           -m "update embedded files to ${EMBEDDED_FILES_CHECKSUM}" \
           zwift-embedded-files \
