@@ -47,7 +47,7 @@ jobs:
       id: build
       uses: $/.github/actions/build-image
       with:
-        rebuild: ${{ env.MANUAL_REBUILD || env.SCHEDULED_REBUILD }}
+        rebuild: ${{ env.MANUAL_REBUILD == 'true' || env.SCHEDULED_REBUILD == 'true' }}
         registry: docker.io
         repository: ${{ vars.DOCKERHUB_REPOSITORY }}
     - name: Deploy image
