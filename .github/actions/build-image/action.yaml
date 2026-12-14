@@ -68,7 +68,7 @@ runs:
           scripts_list+=("${local_script}")
           scripts_map_flattened="${scripts_map_flattened},${image_script}:${local_script}"
       done
-      scripts="$(sha256sum "${scripts_list[@]}" | sha256sum | cut -wf1)"
+      scripts="$(sha256sum "${scripts_list[@]}" | sort | sha256sum | cut -wf1)"
 
       {
           echo "zwift=${zwift}"
