@@ -84,7 +84,7 @@ jobs:
 
             if [[ -n ${tag_rows} ]]; then
                 while IFS=$'\t' read -r tag last_updated; do
-                    updated_epoch="$(date -ud "${last_updated}" +%s)"
+                    updated_epoch="$(date --utc --date="${last_updated}" +%s)"
                     versions_array+=("${tag}:${updated_epoch}")
                 done <<< "${tag_rows}"
             fi
@@ -98,8 +98,8 @@ jobs:
       run: |
         IFS=" " read -ra versions_array <<< "${VERSIONS}"
 
-        today="$(date +%F)"
-        today_epoch="$(date -d "${today}" +%s)"
+        today="$(date --utc +%F)"
+        today_epoch="$(date --utc --date="${today}" +%s)"
         keep=0
 
         for i in $(seq 1 ${#versions_array[@]}); do
