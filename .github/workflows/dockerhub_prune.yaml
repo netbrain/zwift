@@ -47,11 +47,22 @@ jobs:
         TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
       shell: bash
       run: |
+        if ! payload="$(
+            jq \
+                --null-input \
+                --arg username "${USERNAME}" \
+                --arg password "${TOKEN}" \
+                "{username: \$username, password: \$password}" \
+        )"; then
+            echo "::error::Failed to build login request"
+            exit 1
+        fi
+
         if ! response="$(
             curl \
                 --silent --show-error --fail \
                 --request POST \
-                --data "{\"username\":\"${USERNAME}\",\"password\":\"${TOKEN}\"}" \
+                --data "${payload}" \
                 --header "Content-Type: application/json" \
                 https://hub.docker.com/v2/users/login \
         )" || ! token="$(jq -r ".token" <<< "${response}")" || [[ -z ${token} ]] || [[ ${token} == "null" ]]; then
