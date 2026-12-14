@@ -127,7 +127,7 @@ runs:
           echo ""
           if [[ ${REBUILD_IMAGE} -eq 1 ]]; then
               if [[ ${FORCE_REBUILD} == "true" ]]; then
-                  echo ":building_construction: **Image:** Rebuild requested manually"
+                  echo ":building_construction: **Image:** Rebuild requested"
               else
                   echo ":building_construction: **Image:** Rebuild - Dockerfile changed"
               fi
