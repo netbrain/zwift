@@ -32,24 +32,18 @@ runs:
       labels="$(docker image inspect "${IMAGE}" --format '{{ json .Config.Labels }}')"
 
       created="$(jq -r '.["org.opencontainers.image.created"] // empty' <<< "${labels}")"
-      zwift="$(jq -r '.["org.opencontainers.image.version"] // empty' <<< "${labels}")"
-      commit="$(jq -r '.["org.opencontainers.image.revision"] // empty' <<< "${labels}")"
-      dockerfile_commit="$(jq -r '.["io.github.netbrain.zwift.dockerfile"] // empty' <<< "${labels}")"
-      embedded_files_checksum="$(jq -r '.["io.github.netbrain.zwift.embedded"] // empty' <<< "${labels}")"
+      version="$(jq -r '.["org.opencontainers.image.version"] // empty' <<< "${labels}")"
 
       {
           echo "created=${created}"
-          echo "zwift=${zwift}"
-          echo "commit=${commit}"
-          echo "dockerfile_commit=${dockerfile_commit}"
-          echo "embedded_files_checksum=${embedded_files_checksum}"
+          echo "version=${version}"
       } >> "${GITHUB_OUTPUT}"
   - name: Check if Zwift is installed
     id: test-installed
     env:
       IMAGE: ${{ inputs.image }}
       INSTALL_DIR: /home/user/.wine/drive_c/Program Files (x86)/Zwift
-      LABEL_VERSION: ${{ steps.test-metadata.outputs.zwift }}
+      LABEL_VERSION: ${{ steps.test-metadata.outputs.version }}
     shell: bash
     working-directory: tests
     run: |
@@ -159,33 +153,51 @@ runs:
       IMAGE: ${{ inputs.image }}
       CREATED: ${{ steps.test-metadata.outputs.created }}
       VERSION: ${{ steps.test-metadata.outputs.version }}
-      COMMIT: ${{ steps.test-metadata.outputs.commit }}
-      DOCKERFILE_COMMIT: ${{ steps.test-metadata.outputs.dockerfile_commit }}
-      EMBEDDED_FILES_CHECKSUM: ${{ steps.test-metadata.outputs.embedded_files_checksum }}
       ZWIFT_INSTALLED: ${{ steps.test-installed.conclusion }}
       VISUAL_TEST: ${{ steps.visual-test.conclusion }}
     shell: bash
     run: |
       {
-          declare -A conclusion_map=(
-              ["success"]="PASS"
-              ["failure"]="FAIL"
-              ["cancelled"]="ABORT"
-              ["skipped"]="SKIP"
+          declare -a test_results=(
+              "The expected Zwift version is installed:${ZWIFT_INSTALLED}"
+              "Zwift launches and renders its loading screen:${VISUAL_TEST}"
           )
+
+          created_at=""
+          if [[ -n ${CREATED} ]]; then
+              created_at="$(date --utc --date="$CREATED" '+%B %-d, %Y at %H:%M UTC' 2>/dev/null || echo "${CREATED}")"
+          fi
 
           echo "### Test"
           echo ""
-          echo "**Image:** ${IMAGE}"
-          echo "**Created at:** ${CREATED}"
+          echo "**Image:** \`${IMAGE}\`"
+          echo "**Created at:** ${created_at}"
           echo "**Version:** ${VERSION}"
-          echo "**Commit:** ${COMMIT}"
-          echo "**Dockerfile commit:** ${DOCKERFILE_COMMIT}"
-          echo "**Embedded files hash:** ${EMBEDDED_FILES_CHECKSUM}"
           echo ""
-          echo "| Test                                                      | Status                                  |"
-          echo "|:----------------------------------------------------------|:----------------------------------------|"
-          echo "| :clipboard: The expected Zwift version is installed       | ${conclusion_map["${ZWIFT_INSTALLED}"]} |"
-          echo "| :clipboard: Zwift launches and renders its loading screen | ${conclusion_map["${VISUAL_TEST}"]}     |"
+          echo "| Test | Status |"
+          echo "|:-----|:-------|"
+
+          passed=0
+          failed=0
+          skipped=0
+          for test_result in "${test_results[@]}"; do
+              IFS=":" read -r test_case test_outcome <<< "${test_result}"
+              if [[ ${test_outcome} == "success" ]]; then
+                  ((passed++)) || true
+              elif [[ ${test_outcome} == "failure" ]]; then
+                  ((failed++)) || true
+              else
+                  ((skipped++)) || true
+              fi
+              echo "| :clipboard: ${test_case} | ${test_outcome} |"
+          done
+          echo ""
+
+          if [[ ${passed} -eq ${#test_results[@]} ]]; then
+              echo "All tests passed!"
+          else
+              echo "> [!WARNING]"
+              echo "> ${passed} tests passed and ${failed} tests failed (skipped ${skipped} tests)."
+          fi
           echo ""
       } >> "${GITHUB_STEP_SUMMARY}"
