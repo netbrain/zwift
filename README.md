@@ -133,8 +133,8 @@ and tricks :smiley:
 [docs-troubleshooting]: https://netbrain.github.io/zwift/troubleshooting/
 [lint-everything-src]: https://github.com/netbrain/zwift/actions/workflows/lint_everything.yaml/badge.svg
 [lint-everything-href]: https://github.com/netbrain/zwift/actions/workflows/lint_everything.yaml
-[zwift-updater-src]: https://github.com/netbrain/zwift/actions/workflows/zwift_updater.yaml/badge.svg
-[zwift-updater-href]: https://github.com/netbrain/zwift/actions/workflows/zwift_updater.yaml
+[zwift-updater-src]: https://github.com/netbrain/zwift/actions/workflows/update_image.yaml/badge.svg
+[zwift-updater-href]: https://github.com/netbrain/zwift/actions/workflows/update_image.yaml
 [image-version-src]: https://img.shields.io/docker/v/netbrain/zwift/latest?logo=docker&logoColor=white
 [image-pulls-src]: https://badgen.net/docker/pulls/netbrain/zwift?icon=docker&label=pulls
 [image-size-src]: https://badgen.net/docker/size/netbrain/zwift?icon=docker&label=size
