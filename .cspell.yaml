@@ -7,6 +7,7 @@ words:
 - crun
 - devcontainer
 - direnv
+- dxvk
 - endraw
 - hadolint
 - kickr
@@ -15,6 +16,7 @@ words:
 - radeon
 - shellcheck
 - venv
+- wined3d
 - wqhd
 - zwift
 - zwifters
