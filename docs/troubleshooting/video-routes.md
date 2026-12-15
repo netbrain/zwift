@@ -46,6 +46,29 @@ Vulkan Video, so your GPU driver needs to support `VK_KHR_video_decode_h264`.
 
    {% endraw %}
 
+## Video routes stutter or jump at 1440p and 4K
+
+### What you see
+
+- The scenery jumps every few seconds and falls behind the rider, while the game itself stays at 60 FPS
+- `Log.txt` contains many `HW decode input queue reached clean threshold, trimming up to next IDR` lines
+
+### Why it happens
+
+Zwift copies every decoded video frame back from the GPU. Wine's own Direct3D 11 implementation (wined3d) is very
+slow at that copy, so the image uses [DXVK](https://github.com/doitsujin/dxvk) instead.
+
+### Going back to wined3d
+
+DXVK needs a GPU driver with Vulkan 1.3. If Zwift no longer starts, or video routes stopped working after DXVK was
+added to the image, tell wine to use its builtin libraries again:
+
+```bash
+CONTAINER_EXTRA_ARGS=(-e WINEDLLOVERRIDES=d3d8,d3d9,d3d10core,d3d11,dxgi=b)
+```
+
+Please also report it in the [issue tracker](https://github.com/netbrain/zwift/issues), with your GPU and driver.
+
 ## Related
 
 - [GitHub issue #425](https://github.com/netbrain/zwift/issues/425)
