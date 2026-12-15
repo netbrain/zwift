@@ -46,23 +46,21 @@ Vulkan Video, so your GPU driver needs to support `VK_KHR_video_decode_h264`.
 
    {% endraw %}
 
-## Video routes stutter or jump at 1440p and 4K
+## DXVK vs Wine Direct3D
 
-### What you see
+### DXVK
 
-- The scenery jumps every few seconds and falls behind the rider, while the game itself stays at 60 FPS
-- `Log.txt` contains many `HW decode input queue reached clean threshold, trimming up to next IDR` lines
+- On by default
+- Included through Winetricks
 
-### Why it happens
-
-Zwift copies every decoded video frame back from the GPU. Wine's own Direct3D 11 implementation (wined3d) is very
-slow at that copy, so the image uses [DXVK](https://github.com/doitsujin/dxvk) instead.
+DXVK is used as it's much quicker at passing the frames than the native wine implementation. The only caveat is that you
+need a GPU and driver that support Vulkan 1.4. With the NVIDIA proprietary driver that means version 575.51.02 or newer
+on the host.
 
 ### Going back to wined3d
 
-DXVK 3 needs a GPU and driver that support Vulkan 1.4. With the NVIDIA proprietary driver that means version 575.51.02
-or newer on the host. If Zwift no longer starts, or video routes stopped working after DXVK was added to the image,
-tell wine to use its own libraries again:
+If Zwift no longer starts, or video routes stopped working after DXVK was added to the image, tell wine to use its own
+libraries again:
 
 ```bash
 CONTAINER_EXTRA_ARGS=(-e WINEDLLOVERRIDES=d3d8,d3d9,d3d10core,d3d11,dxgi=b)

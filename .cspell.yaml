@@ -17,6 +17,7 @@ words:
 - shellcheck
 - venv
 - wined3d
+- winetricks
 - wqhd
 - zwift
 - zwifters
