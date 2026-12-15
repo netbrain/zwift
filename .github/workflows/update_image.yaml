@@ -48,7 +48,6 @@ jobs:
       uses: $/.github/actions/build-image
       with:
         rebuild: ${{ env.MANUAL_REBUILD == 'true' || env.SCHEDULED_REBUILD == 'true' }}
-        registry: docker.io
         repository: ${{ vars.DOCKERHUB_REPOSITORY }}
     - name: Deploy image
       if: ${{ steps.build.outputs.updated == '1' && github.event_name != 'pull_request' }}

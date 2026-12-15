@@ -5,17 +5,14 @@ inputs:
   rebuild:
     description: force rebuild the image
     required: false
-    default: 'false'
-  registry:
-    description: image registry
-    required: true
+    default: false
   repository:
     description: image repository
     required: true
 outputs:
   image:
-    description: fully qualified image
-    value: ${{ format('{0}/{1}', inputs.registry, inputs.repository) }}
+    description: image repository
+    value: ${{ inputs.repository }}
   tags:
     description: comma-separated list of tags
     value: ${{ steps.tags.outputs.list }}
@@ -28,10 +25,10 @@ runs:
   - name: Gather image metadata
     id: bundled-metadata
     env:
-      IMAGE: ${{ format('{0}/{1}:latest', inputs.registry, inputs.repository) }}
+      REPO: ${{ inputs.repository }}
     shell: bash
     run: |
-      image_labels="$(docker buildx imagetools inspect "${IMAGE}" --format '{{ json .Image.Config.Labels }}')"
+      image_labels="$(docker buildx imagetools inspect "${REPO}:latest" --format '{{ json .Image.Config.Labels }}')"
 
       zwift="$(jq -r '.["org.opencontainers.image.version"] // empty' <<< "${image_labels}")"
       commit="$(jq -r '.["org.opencontainers.image.revision"] // empty' <<< "${image_labels}")"
@@ -148,7 +145,6 @@ runs:
     env:
       GITHUB_REPO: ${{ github.repository }}
       REPO: ${{ inputs.repository }}
-      IMAGE: ${{ format('{0}/{1}:latest', inputs.registry, inputs.repository) }}
       VERSION: ${{ steps.latest-metadata.outputs.zwift }}
       COMMIT: ${{ steps.latest-metadata.outputs.commit }}
       DOCKERFILE_COMMIT: ${{ steps.latest-metadata.outputs.dockerfile_commit }}
@@ -182,17 +178,17 @@ runs:
           --change='CMD [""]' \
           -m "build from zwift ${VERSION} and commit ${COMMIT}" \
           zwift-build \
-          "${IMAGE}"
+          "${REPO}:latest"
   - name: Update embedded files
     if: ${{ steps.check.outputs.update_embedded_files == '1' }}
     env:
-      IMAGE: ${{ format('{0}/{1}:latest', inputs.registry, inputs.repository) }}
+      REPO: ${{ inputs.repository }}
       COMMIT: ${{ steps.latest-metadata.outputs.commit }}
       EMBEDDED_FILES_MAP: ${{ steps.latest-metadata.outputs.embedded_files_map }}
       EMBEDDED_FILES_CHECKSUM: ${{ steps.latest-metadata.outputs.embedded_files_checksum }}
     shell: bash
     run: |
-      docker create --name zwift-embedded-files "${IMAGE}"
+      docker create --name zwift-embedded-files "${REPO}:latest"
 
       IFS=',' read -ra embedded_file_pairs <<< "${EMBEDDED_FILES_MAP}"
       for file_pair in "${embedded_file_pairs[@]}"; do
@@ -207,11 +203,11 @@ runs:
           --change="LABEL io.github.netbrain.zwift.embedded=${EMBEDDED_FILES_CHECKSUM}" \
           -m "update embedded files to ${EMBEDDED_FILES_CHECKSUM}" \
           zwift-embedded-files \
-          "${IMAGE}"
+          "${REPO}:latest"
   - name: Update Zwift
     if: ${{ steps.check.outputs.update_zwift == '1' }}
     env:
-      IMAGE: ${{ format('{0}/{1}:latest', inputs.registry, inputs.repository) }}
+      REPO: ${{ inputs.repository }}
       VERSION: ${{ steps.latest-metadata.outputs.zwift }}
     shell: bash
     run: |
@@ -225,7 +221,7 @@ runs:
               --device=/dev/dri \
               -v /tmp/.X11-unix:/tmp/.X11-unix \
               -v \${XAUTHORITY}:\${XAUTHORITY} \
-              ${IMAGE} \
+              ${REPO}:latest \
               --update
       "
 
@@ -236,14 +232,14 @@ runs:
           --change='CMD [""]' \
           -m "update zwift to ${VERSION}" \
           zwift-update \
-          "${IMAGE}"
+          "${REPO}:latest"
   - name: Create tags
     id: tags
     env:
       BUILD_IMAGE: ${{ steps.check.outputs.rebuild_image }}
       UPDATE_EMBEDDED_FILES: ${{ steps.check.outputs.update_embedded_files }}
       UPDATE_ZWIFT: ${{ steps.check.outputs.update_zwift }}
-      IMAGE: ${{ format('{0}/{1}', inputs.registry, inputs.repository) }}
+      REPO: ${{ inputs.repository }}
       VERSION: ${{ steps.latest-metadata.outputs.zwift }}
     shell: bash
     run: |
@@ -258,8 +254,8 @@ runs:
 
       # only tag as zwift version in case of full rebuild or zwift update
       if [[ ${BUILD_IMAGE} -eq 1 ]] || [[ ${UPDATE_ZWIFT} -eq 1 ]]; then
+          docker tag "${REPO}:latest" "${REPO}:${VERSION}"
           tags="${tags},${VERSION}"
-          docker tag "${IMAGE}:latest" "${IMAGE}:${VERSION}"
       fi
 
       {
