@@ -147,16 +147,11 @@ install_zwift() {
     WINEDLLOVERRIDES="mscoree,mshtml=" wineboot -u || return 1
 
     msgbox info "Installing prerequisites using winetricks"
-    winetricks -q corefonts dotnet48 d3dcompiler_47 webview2 || return 1
+    winetricks -q corefonts dotnet48 d3dcompiler_47 webview2 dxvk || return 1
 
     # video routes need a d3d11 device with video support, wine only provides that with the vulkan renderer
     msgbox info "Enabling vulkan renderer for video routes"
     winetricks -q renderer=vulkan || return 1
-
-    # zwift copies every decoded video frame back from the gpu, wined3d's vulkan renderer is very slow at that
-    # (issues 425 and 468), dxvk is not, wined3d stays available with WINEDLLOVERRIDES=...=b
-    msgbox info "Installing dxvk for video routes"
-    winetricks -q dxvk || return 1
 
     msgbox info "Downloading and installing Zwift"
     wget -O /tmp/ZwiftSetup.exe https://cdn.zwift.com/app/ZwiftSetup.exe || return 1
