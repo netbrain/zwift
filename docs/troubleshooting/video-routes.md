@@ -54,8 +54,14 @@ Vulkan Video, so your GPU driver needs to support `VK_KHR_video_decode_h264`.
 - Included through Winetricks
 
 DXVK is used as it's much quicker at passing the frames than the native wine implementation. The only caveat is that you
-need a GPU and driver that support Vulkan 1.4. With the NVIDIA proprietary driver that means version 575.51.02 or newer
-on the host.
+need a GPU and driver that support Vulkan 1.4. These are the minimum driver versions for DXVK 3:
+
+| Driver               | Minimum version |
+|----------------------|-----------------|
+| NVIDIA (proprietary) | 575.51.02       |
+| NVIDIA (NVK)         | Mesa 25.1       |
+| AMD (RADV)           | Mesa 25.0       |
+| Intel (ANV)          | Mesa 25.1       |
 
 ### Going back to wined3d
 
