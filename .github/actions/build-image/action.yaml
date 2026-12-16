@@ -47,18 +47,23 @@ runs:
       ZWIFT_VERSION_URL: https://cdn.zwift.com/gameassets/Zwift_Updates_Root/Zwift_ver_cur.xml
     shell: bash
     run: |
-      zwift="$(curl -s "${ZWIFT_VERSION_URL}" | grep -oP 'sversion="\K.*?(?=")' | cut -f 1 -d ' ')"
-      commit="$(git rev-parse HEAD)"
+      # files that when changed require a full rebuild of the image
+      declare -a build_files_list=(
+          src/Dockerfile
+          src/update_zwift.sh
+      )
 
-      dockerfile_checksum="$(sha256sum "src/Dockerfile" | cut -wf1)"
-
+      # files that when changed can be updated without needing a full rebuild
       declare -A embedded_files_map=(
           ["/etc/pulse/client.conf"]="src/pulse-client.conf"
           ["/bin/entrypoint"]="src/entrypoint.sh"
           ["/bin/zwift-auth"]="src/zwift-auth.sh"
-          ["/bin/update_zwift.sh"]="src/update_zwift.sh"
           ["/bin/run_zwift.sh"]="src/run_zwift.sh"
       )
+
+      zwift="$(curl -s "${ZWIFT_VERSION_URL}" | grep -oP 'sversion="\K.*?(?=")' | cut -f 1 -d ' ')"
+      commit="$(git rev-parse HEAD)"
+      dockerfile_checksum="$(sha256sum "${build_files_list[@]}" | sha256sum | cut -wf1)"
 
       declare -a embedded_files_list=()
       embedded_files_map_flattened=""
