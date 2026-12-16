@@ -29,23 +29,33 @@ To use the NixOS module, configure your flake.nix:
 ## Configuration
 
 Then enable and configure the module in your NixOS configuration. The configuration options are written analog to the
-environment variables in camelCase:
+environment variables in camelCase.
+
+The `backend` option selects the backend: `container` (default) runs Zwift in a container, `fhs` runs Zwift
+natively with Wine in an FHS environment. For the container backend, the `containerTool` option selects the
+container runtime: `podman` (default) or `docker`.
+
+### Container backend
 
 ```nix
 {
   programs.zwift = {
     # Enable the zwift module and install required dependencies
     enable = true;
+    # Backend to run zwift: "container" or "fhs"
+    backend = "container";
+    # Container tool to run zwift (e.g., "podman" or "docker")
+    containerTool = "podman";
     # The Docker image to use for zwift
     image = "docker.io/netbrain/zwift";
     # The zwift game version to run
     version = "1.67.0";
-    # Container tool to run zwift (e.g., "podman" or "docker")
-    containerTool = "podman";
     # If true, update after launching Zwift
     deferredUpdate = false;
     # If true, skip new version check
     dontUpdate = false;
+    # If true, don't clean up previous images after pulling
+    dontClean = false;
     # If true, print the container run command and exit
     dryRun = false;
     # If set, launch container with "-it --entrypoint bash" for debugging
@@ -64,6 +74,10 @@ environment variables in camelCase:
     zwiftLogDir = "/var/lib/zwift/logs";
     # Directory to store zwift screenshots
     zwiftScreenshotsDir = "/var/lib/zwift/screenshots";
+    # Use custom graphics profiles if true
+    zwiftOverrideGraphics = false;
+    # Override the game resolution (e.g. "1920x1080")
+    zwiftOverrideResolution = "";
     # Run zwift in the foreground (set true for foreground mode)
     zwiftFg = false;
     # Disable Linux GameMode if true
@@ -78,10 +92,31 @@ environment variables in camelCase:
     vgaDeviceFlag = "--device=nvidia.com/gpu=all";
     # Enable debug output and verbose logging if true
     debug = false;
+    # Verbosity level
+    verbosity = "1";
     # If set, run container in privileged mode ("--privileged --security-opt label=disable")
     privilegedContainer = false;
     # If set to false, allow the container access to host bluetooth
     disableBluetooth = false;
+  };
+}
+```
+
+### FHS backend
+
+```nix
+{
+  programs.zwift = {
+    # Enable the zwift module and install required dependencies
+    enable = true;
+    # Run zwift natively with Wine in an FHS environment
+    backend = "fhs";
+    # Custom Wine prefix, defaults to ~/.wine-zwift
+    winePrefix = "/home/example/.wine-zwift";
+    # Enable debug output if true
+    debug = false;
+    # Verbosity level
+    verbosity = "1";
   };
 }
 ```

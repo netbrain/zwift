@@ -14,15 +14,23 @@
     let
       system = "x86_64-linux";
 
-      nixosSystem = nixpkgs.lib.nixosSystem {
-        inherit system;
-        modules = [
-          zwift.nixosModules.zwift
-          ./configuration.nix
-        ];
-      };
+      mkSystem =
+        configuration:
+        nixpkgs.lib.nixosSystem {
+          inherit system;
+          modules = [
+            zwift.nixosModules.zwift
+            configuration
+          ];
+        };
+
+      containerSystem = mkSystem ./configuration.nix;
+      fhsSystem = mkSystem ./configuration-fhs.nix;
     in
     {
-      packages.${system}.default = nixosSystem.config.system.build.toplevel;
+      packages.${system} = {
+        default = containerSystem.config.system.build.toplevel;
+        fhs = fhsSystem.config.system.build.toplevel;
+      };
     };
 }
