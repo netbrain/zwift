@@ -1,0 +1,205 @@
+---
+name: Test image
+description: Tests for Zwift image
+inputs:
+  image:
+    description: image to test
+    required: true
+  number-of-screenshots:
+    description: number of screenshots to take
+    required: false
+    default: 30
+runs:
+  using: composite
+  steps:
+  - name: Install dependencies
+    shell: bash
+    run: sudo apt-get update && sudo apt-get install -y imagemagick
+  - name: Pull image if needed
+    env:
+      IMAGE: ${{ inputs.image }}
+    shell: bash
+    run: |
+      if ! docker image inspect "${IMAGE}" > /dev/null 2>&1; then
+          docker pull "${IMAGE}"
+      fi
+  - name: Gather image metadata
+    id: test-metadata
+    env:
+      IMAGE: ${{ inputs.image }}
+    shell: bash
+    run: |
+      labels="$(docker image inspect "${IMAGE}" --format '{{ json .Config.Labels }}')"
+
+      created="$(jq -r '.["org.opencontainers.image.created"] // empty' <<< "${labels}")"
+      version="$(jq -r '.["org.opencontainers.image.version"] // empty' <<< "${labels}")"
+
+      {
+          echo "created=${created}"
+          echo "version=${version}"
+      } >> "${GITHUB_OUTPUT}"
+  - name: Check if Zwift is installed
+    id: test-installed
+    env:
+      IMAGE: ${{ inputs.image }}
+      INSTALL_DIR: /home/user/.wine/drive_c/Program Files (x86)/Zwift
+      LABEL_VERSION: ${{ steps.test-metadata.outputs.version }}
+    shell: bash
+    working-directory: tests
+    run: |
+      # get installed Zwift version
+      container_id="$(docker create "${IMAGE}")"
+      version="Zwift_ver_cur.xml"
+      if docker cp "${container_id}:${INSTALL_DIR}/Zwift_ver_cur_filename.txt" Zwift_ver_cur_filename.txt; then
+          version="$(tr '\0' '\n' < Zwift_ver_cur_filename.txt)"
+      fi
+      installed_version=""
+      if docker cp "${container_id}:${INSTALL_DIR}/${version}" "${version}"; then
+          installed_version="$(grep -oP 'sversion="\K.*?(?=\s)' "${version}" 2> /dev/null | cut -f 1 -d ' ' || true)"
+      fi
+      docker rm "${container_id}"
+
+      # Compare label version and installed version
+      exit_code=0
+      if [[ -z ${LABEL_VERSION} ]]; then
+          echo "::error::org.opencontainers.image.version label is missing!"
+          exit_code=1
+      fi
+      if [[ -z ${installed_version} ]]; then
+          echo "::error::Zwift is not installed in the image!"
+          exit_code=1
+      fi
+      if [[ ${LABEL_VERSION} != "${installed_version}" ]]; then
+          echo "::error::Zwift version in label (${LABEL_VERSION}) differs from installed version (${installed_version})!"
+          exit_code=1
+      fi
+      exit "${exit_code}"
+  - name: Start Zwift and capture screenshot
+    env:
+      IMAGE: ${{ inputs.image }}
+      NUM_SCREENSHOTS: ${{ inputs.number-of-screenshots }}
+      SCREENSHOT_DELAY: 1
+    shell: bash
+    working-directory: tests/zwift-visual-test
+    run: |
+      xvfb-run --auto-servernum --server-args="-ac -screen 0 800x600x24" bash -ec "
+          docker run \
+              --rm \
+              -d \
+              --name zwift-visual-test \
+              --security-opt seccomp=unconfined \
+              -e DISPLAY=\${DISPLAY} \
+              -e XAUTHORITY=\${XAUTHORITY} \
+              -e CONTAINER_TOOL=docker \
+              -e WINE_DISABLE_EGL=1 \
+              -e ZWIFT_NO_GAMEMODE=1 \
+              --device=/dev/dri \
+              -v /tmp/.X11-unix:/tmp/.X11-unix \
+              -v \${XAUTHORITY}:\${XAUTHORITY} \
+              ${IMAGE}
+          for i in \$(seq 1 ${NUM_SCREENSHOTS}); do
+              echo \"Taking screenshot \${i} of ${NUM_SCREENSHOTS}\"
+              magick import -window root zwift-screenshot-\$((i - 1)).png
+              sleep ${SCREENSHOT_DELAY}
+          done
+          docker kill zwift-visual-test || echo \"::warning::Zwift container crashed!\"
+      "
+  - name: Compare to reference screenshot
+    id: visual-test
+    env:
+      NUM_SCREENSHOTS: ${{ inputs.number-of-screenshots }}
+      REFERENCE_SCREENSHOT: reference-screenshot.png
+      IMAGE_MASK: rectangle 25,425 775,500
+      MAX_DEVIATION: 5%
+    shell: bash
+    working-directory: tests/zwift-visual-test
+    run: |
+      match_index="${NUM_SCREENSHOTS}"
+      magick -size 800x600 xc:white -draw "${IMAGE_MASK}" zwift-screenshot-mask.png
+      for i in $(seq 0 "$((NUM_SCREENSHOTS - 1))"); do
+          if different_pixels="$(magick compare \
+              -metric AE \
+              -fuzz "${MAX_DEVIATION}" \
+              -read-mask zwift-screenshot-mask.png \
+              "${REFERENCE_SCREENSHOT}" \
+              "zwift-screenshot-${i}.png" \
+              screenshot-diff.png \
+              2>&1
+          )" && [[ ${different_pixels} == "0 (0)" ]]; then
+              echo "Checking screenshot $((i+1)) of ${NUM_SCREENSHOTS}: MATCH"
+              match_index="${i}"
+              break
+          else
+              echo "Checking screenshot $((i+1)) of ${NUM_SCREENSHOTS}: NO MATCH"
+          fi
+      done
+      if [[ ${match_index} -lt ${NUM_SCREENSHOTS} ]]; then
+          echo "Found matching screenshot zwift-screenshot-${match_index}.png, test succeeded!"
+          cp "zwift-screenshot-${match_index}.png" "matched-screenshot-${match_index}.png"
+      else
+          echo "::error::All screenshots differ from the reference image!"
+          msg="Replace with screenshot from artifact if Zwift loading screen changed."
+          echo "::notice file=tests/zwift-visual-test/${REFERENCE_SCREENSHOT},line=1::${msg}"
+          exit 1
+      fi
+  - name: Upload screenshots
+    if: ${{ !cancelled() }}
+    uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+    with:
+      if-no-files-found: error
+      name: zwift-screenshots
+      path: tests/zwift-visual-test/*.png
+  - name: Report
+    if: ${{ !cancelled() }}
+    env:
+      IMAGE: ${{ inputs.image }}
+      CREATED: ${{ steps.test-metadata.outputs.created }}
+      VERSION: ${{ steps.test-metadata.outputs.version }}
+      ZWIFT_INSTALLED: ${{ steps.test-installed.conclusion }}
+      VISUAL_TEST: ${{ steps.visual-test.conclusion }}
+    shell: bash
+    run: |
+      {
+          declare -a test_results=(
+              "The expected Zwift version is installed:${ZWIFT_INSTALLED}"
+              "Zwift launches and renders its loading screen:${VISUAL_TEST}"
+          )
+
+          created_at=""
+          if [[ -n ${CREATED} ]]; then
+              created_at="$(date --utc --date="$CREATED" '+%B %-d, %Y at %H:%M UTC' 2>/dev/null || echo "${CREATED}")"
+          fi
+
+          echo "### Test"
+          echo ""
+          echo "**Image:** \`${IMAGE}\`"
+          echo "**Created at:** ${created_at}"
+          echo "**Version:** ${VERSION}"
+          echo ""
+          echo "| Test | Status |"
+          echo "|:-----|:-------|"
+
+          passed=0
+          failed=0
+          skipped=0
+          for test_result in "${test_results[@]}"; do
+              IFS=":" read -r test_case test_outcome <<< "${test_result}"
+              if [[ ${test_outcome} == "success" ]]; then
+                  ((passed++)) || true
+              elif [[ ${test_outcome} == "failure" ]]; then
+                  ((failed++)) || true
+              else
+                  ((skipped++)) || true
+              fi
+              echo "| :clipboard: ${test_case} | ${test_outcome} |"
+          done
+          echo ""
+
+          if [[ ${passed} -eq ${#test_results[@]} ]]; then
+              echo "All tests passed!"
+          else
+              echo "> [!WARNING]"
+              echo "> ${passed} tests passed and ${failed} tests failed (skipped ${skipped} tests)."
+          fi
+          echo ""
+      } >> "${GITHUB_STEP_SUMMARY}"
