@@ -32,13 +32,13 @@ runs:
 
       zwift="$(jq -r '.["org.opencontainers.image.version"] // empty' <<< "${image_labels}")"
       commit="$(jq -r '.["org.opencontainers.image.revision"] // empty' <<< "${image_labels}")"
-      dockerfile_commit="$(jq -r '.["io.github.netbrain.zwift.dockerfile"] // empty' <<< "${image_labels}")"
+      dockerfile_checksum="$(jq -r '.["io.github.netbrain.zwift.dockerfile"] // empty' <<< "${image_labels}")"
       embedded_files_checksum="$(jq -r '.["io.github.netbrain.zwift.embedded"] // empty' <<< "${image_labels}")"
 
       {
           echo "zwift=${zwift}"
           echo "commit=${commit}"
-          echo "dockerfile_commit=${dockerfile_commit}"
+          echo "dockerfile_checksum=${dockerfile_checksum}"
           echo "embedded_files_checksum=${embedded_files_checksum}"
       } >> "${GITHUB_OUTPUT}"
   - name: Gather latest metadata
@@ -49,7 +49,8 @@ runs:
     run: |
       zwift="$(curl -s "${ZWIFT_VERSION_URL}" | grep -oP 'sversion="\K.*?(?=")' | cut -f 1 -d ' ')"
       commit="$(git rev-parse HEAD)"
-      dockerfile_commit="$(git rev-parse HEAD:src/Dockerfile)"
+
+      dockerfile_checksum="$(sha256sum "src/Dockerfile" | cut -wf1)"
 
       declare -A embedded_files_map=(
           ["/etc/pulse/client.conf"]="src/pulse-client.conf"
@@ -71,7 +72,7 @@ runs:
       {
           echo "zwift=${zwift}"
           echo "commit=${commit}"
-          echo "dockerfile_commit=${dockerfile_commit}"
+          echo "dockerfile_checksum=${dockerfile_checksum}"
           echo "embedded_files_map=${embedded_files_map_flattened#,}"
           echo "embedded_files_checksum=${embedded_files_checksum}"
       } >> "${GITHUB_OUTPUT}"
@@ -81,11 +82,11 @@ runs:
       FORCE_REBUILD: ${{ inputs.rebuild }}
       BUNDLED_ZWIFT: ${{ steps.bundled-metadata.outputs.zwift }}
       BUNDLED_COMMIT: ${{ steps.bundled-metadata.outputs.commit }}
-      BUNDLED_DOCKERFILE_COMMIT: ${{ steps.bundled-metadata.outputs.dockerfile_commit }}
+      BUNDLED_DOCKERFILE_CHECKSUM: ${{ steps.bundled-metadata.outputs.dockerfile_checksum }}
       BUNDLED_FILES_CHECKSUM: ${{ steps.bundled-metadata.outputs.embedded_files_checksum }}
       LATEST_ZWIFT: ${{ steps.latest-metadata.outputs.zwift }}
       LATEST_COMMIT: ${{ steps.latest-metadata.outputs.commit }}
-      LATEST_DOCKERFILE_COMMIT: ${{ steps.latest-metadata.outputs.dockerfile_commit }}
+      LATEST_DOCKERFILE_CHECKSUM: ${{ steps.latest-metadata.outputs.dockerfile_checksum }}
       LATEST_FILES_CHECKSUM: ${{ steps.latest-metadata.outputs.embedded_files_checksum }}
     shell: bash
     run: |
@@ -97,7 +98,7 @@ runs:
           rebuild_image=1
       elif [[ ${BUNDLED_COMMIT} == "${LATEST_COMMIT}" ]]; then
           [[ ${BUNDLED_ZWIFT} != "${LATEST_ZWIFT}" ]] && update_zwift=1
-      elif [[ ${BUNDLED_DOCKERFILE_COMMIT} == "${LATEST_DOCKERFILE_COMMIT}" ]]; then
+      elif [[ ${BUNDLED_DOCKERFILE_CHECKSUM} == "${LATEST_DOCKERFILE_CHECKSUM}" ]]; then
           [[ ${BUNDLED_ZWIFT} != "${LATEST_ZWIFT}" ]] && update_zwift=1
           [[ ${BUNDLED_FILES_CHECKSUM} != "${LATEST_FILES_CHECKSUM}" ]] && update_embedded_files=1
       else
@@ -147,7 +148,7 @@ runs:
       REPO: ${{ inputs.repository }}
       VERSION: ${{ steps.latest-metadata.outputs.zwift }}
       COMMIT: ${{ steps.latest-metadata.outputs.commit }}
-      DOCKERFILE_COMMIT: ${{ steps.latest-metadata.outputs.dockerfile_commit }}
+      DOCKERFILE_CHECKSUM: ${{ steps.latest-metadata.outputs.dockerfile_checksum }}
       EMBEDDED_FILES_CHECKSUM: ${{ steps.latest-metadata.outputs.embedded_files_checksum }}
     shell: bash
     run: |
@@ -173,7 +174,7 @@ runs:
           --change="LABEL org.opencontainers.image.revision=${COMMIT}" \
           --change="LABEL org.opencontainers.image.version=${VERSION}" \
           --change="LABEL org.opencontainers.image.source=https://github.com/${GITHUB_REPO}" \
-          --change="LABEL io.github.netbrain.zwift.dockerfile=${DOCKERFILE_COMMIT}" \
+          --change="LABEL io.github.netbrain.zwift.dockerfile=${DOCKERFILE_CHECKSUM}" \
           --change="LABEL io.github.netbrain.zwift.embedded=${EMBEDDED_FILES_CHECKSUM}" \
           --change='CMD [""]' \
           -m "build from zwift ${VERSION} and commit ${COMMIT}" \
