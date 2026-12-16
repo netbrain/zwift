@@ -175,6 +175,12 @@ in
       description = "Use GLX instead of EGL in Wine.";
     };
 
+    wineDisableDxvk = mkOption {
+      type = types.bool;
+      default = true;
+      description = "Use wined3d instead of DXVK in Wine.";
+    };
+
     debug = mkOption {
       type = types.bool;
       default = false;
@@ -223,6 +229,7 @@ in
         zwiftNoGameMode = if cfg.zwiftNoGameMode then "1" else "";
         wineExperimentalWayland = if cfg.wineExperimentalWayland then "1" else "";
         wineDisableEgl = if cfg.wineDisableEgl then "1" else "";
+        wineDisableDxvk = if cfg.wineDisableDxvk then "1" else "0";
         debug = if cfg.debug then "1" else "";
         privilegedContainer = if cfg.privilegedContainer then "1" else "";
         disableBluetooth = if cfg.disableBluetooth then "1" else "";

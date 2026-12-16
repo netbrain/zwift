@@ -26,6 +26,7 @@ readonly HOST_UID="${HOST_UID:-$(id -u user)}"
 readonly HOST_GID="${HOST_GID:-$(id -g user)}"
 readonly HOST_GROUPS="${HOST_GROUPS:-}"
 readonly WINE_DISABLE_EGL="${WINE_DISABLE_EGL:-0}"
+readonly WINE_DISABLE_DXVK="${WINE_DISABLE_DXVK:-1}"
 readonly XDG_SESSION_TYPE="${XDG_SESSION_TYPE:-x11}"
 readonly CONTAINER_TOOL="${CONTAINER_TOOL:?}"
 readonly ZWIFT_VOLUME="${ZWIFT_VOLUME:-}"
@@ -191,6 +192,13 @@ elif nvidia_proprietary_driver; then
     export __EGL_VENDOR_LIBRARY_FILENAMES=""
 else
     msgbox debug "Using X11 with EGL on non-nvidia system"
+fi
+
+if [[ ${WINE_DISABLE_DXVK} -eq 1 ]]; then
+    msgbox debug "Using wined3d for Direct3D"
+    export WINEDLLOVERRIDES="d3d8,d3d9,d3d10core,d3d11,dxgi=b"
+else
+    msgbox info "Using DXVK for Direct3D"
 fi
 
 #########################################

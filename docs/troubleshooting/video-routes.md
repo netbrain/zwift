@@ -50,11 +50,12 @@ Vulkan Video, so your GPU driver needs to support `VK_KHR_video_decode_h264`.
 
 ### DXVK
 
-- On by default
+- Off by default, turn it on with [`WINE_DISABLE_DXVK="0"`](../../configuration/options/#wine_disable_dxvk)
 - Included through Winetricks
 
-DXVK is used as it's much quicker at passing the frames than the native wine implementation. The only caveat is that you
-need a GPU and driver that support Vulkan 1.4. These are the minimum driver versions for DXVK 3:
+DXVK is much quicker at passing the frames than the native wine implementation, try it if video routes stutter at 1440p
+or 4K. The only caveat is that you need a GPU and driver that support Vulkan 1.4. These are the minimum driver versions
+for DXVK 3:
 
 | Driver               | Minimum version |
 |----------------------|-----------------|
@@ -65,12 +66,7 @@ need a GPU and driver that support Vulkan 1.4. These are the minimum driver vers
 
 ### Going back to wined3d
 
-If Zwift no longer starts, or video routes stopped working after DXVK was added to the image, tell wine to use its own
-libraries again:
-
-```bash
-CONTAINER_EXTRA_ARGS=(-e WINEDLLOVERRIDES=d3d8,d3d9,d3d10core,d3d11,dxgi=b)
-```
+If Zwift no longer starts, or video routes stopped working after turning DXVK on, set `WINE_DISABLE_DXVK` back to `1`.
 
 Please also report it in the [issue tracker](https://github.com/netbrain/zwift/issues), with your GPU and driver.
 
