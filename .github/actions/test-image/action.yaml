@@ -55,7 +55,7 @@ runs:
       fi
       installed_version=""
       if docker cp "${container_id}:${INSTALL_DIR}/${version}" "${version}"; then
-          installed_version="$(grep -oP 'sversion="\K.*?(?=\s)' "${version}" 2> /dev/null | cut -f 1 -d ' ')"
+          installed_version="$(grep -oP 'sversion="\K.*?(?=\s)' "${version}" 2> /dev/null | cut -f 1 -d ' ' || true)"
       fi
       docker rm "${container_id}"
 
@@ -138,7 +138,8 @@ runs:
           cp "zwift-screenshot-${match_index}.png" "matched-screenshot-${match_index}.png"
       else
           echo "::error::All screenshots differ from the reference image!"
-          echo "::notice file=${REFERENCE_SCREENSHOT}::Replace with screenshot from artifact if Zwift loading screen changed."
+          msg="Replace with screenshot from artifact if Zwift loading screen changed."
+          echo "::notice file=tests/zwift-visual-test/${REFERENCE_SCREENSHOT},line=1::${msg}"
           exit 1
       fi
   - name: Upload screenshots
