@@ -138,6 +138,7 @@ runs:
           cp "zwift-screenshot-${match_index}.png" "matched-screenshot-${match_index}.png"
       else
           echo "::error::All screenshots differ from the reference image!"
+          echo "::notice file=${REFERENCE_SCREENSHOT}::Replace with screenshot from artifact if Zwift loading screen changed."
           exit 1
       fi
   - name: Upload screenshots
