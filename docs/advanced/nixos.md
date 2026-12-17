@@ -72,6 +72,8 @@ environment variables in camelCase:
     wineExperimentalWayland = false;
     # Use GLX instead of EGL for OpenGL in Wine
     wineDisableEgl = true;
+    # Use wined3d instead of DXVK for Direct3D in Wine
+    wineDisableDxvk = true;
     # Networking mode for the container ("bridge" is default)
     networking = "bridge";
     # GPU/device flags override (Docker: "--gpus=all", Podman/CDI: "--device=nvidia.com/gpu=all")
