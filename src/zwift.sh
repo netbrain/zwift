@@ -562,10 +562,8 @@ else
     container_args+=(-d)
 fi
 
-# Check if EGL should be disabled
-if [[ ${WINE_DISABLE_EGL} -eq 1 ]]; then
-    container_env_vars+=(WINE_DISABLE_EGL="1")
-fi
+# Tell container whether wine should use EGL or GLX
+container_env_vars+=(WINE_DISABLE_EGL="${WINE_DISABLE_EGL}")
 
 # Pass WINE_DISABLE_DXVK value
 container_env_vars+=(WINE_DISABLE_DXVK="${WINE_DISABLE_DXVK}")
