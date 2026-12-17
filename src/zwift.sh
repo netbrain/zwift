@@ -567,10 +567,8 @@ if [[ ${WINE_DISABLE_EGL} -eq 1 ]]; then
     container_env_vars+=(WINE_DISABLE_EGL="1")
 fi
 
-# Check if DXVK should be enabled
-if [[ ${WINE_DISABLE_DXVK} -eq 0 ]]; then
-    container_env_vars+=(WINE_DISABLE_DXVK="0")
-fi
+# Pass WINE_DISABLE_DXVK value
+container_env_vars+=(WINE_DISABLE_DXVK="${WINE_DISABLE_DXVK}")
 
 # Detect if SELinux is actively enforcing
 is_selinux_active() {

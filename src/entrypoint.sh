@@ -195,8 +195,8 @@ else
 fi
 
 if [[ ${WINE_DISABLE_DXVK} -eq 1 ]]; then
-    msgbox debug "Using wined3d for Direct3D"
-    export WINEDLLOVERRIDES="d3d8,d3d9,d3d10core,d3d11,dxgi=b"
+    msgbox info "Using wined3d for Direct3D"
+    export WINEDLLOVERRIDES="${WINEDLLOVERRIDES:+${WINEDLLOVERRIDES};}d3d8,d3d9,d3d10core,d3d11,dxgi=b"
 else
     msgbox info "Using DXVK for Direct3D"
 fi
