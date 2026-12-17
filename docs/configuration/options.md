@@ -80,7 +80,7 @@ These environment variables can be used to alter the execution of the zwift bash
 | [`ZWIFT_NO_GAMEMODE`](#zwift_no_gamemode)                 | `0`                        | If set to `1`, don't run game mode                  |
 | [`WINE_EXPERIMENTAL_WAYLAND`](#wine_experimental_wayland) | `0`                        | If set to `1`, use native Wayland                   |
 | [`WINE_DISABLE_EGL`](#wine_disable_egl)                   | `0`                        | If set to `1`, use GLX instead of EGL               |
-| [`WINE_DISABLE_DXVK`](#wine_disable_dxvk)                 | `1`                        | If set to `0`, use DXVK instead of wined3d          |
+| [`WINE_DISABLE_DXVK`](#wine_disable_dxvk)                 | `1`                        | If set to `1`, use wined3d instead of DXVK          |
 | [`NETWORKING`](#networking)                               | `bridge`                   | Sets the type of container networking to use        |
 | [`VGA_DEVICE_FLAG`](#vga_device_flag)                     |                            | Override container GPU/device flags                 |
 | [`PRIVILEGED_CONTAINER`](#privileged_container)           | `0`                        | If set to `1`, run the container in privileged mode |
@@ -684,7 +684,7 @@ If set to `1`, use GLX instead of EGL. Wine uses EGL for OpenGL by default since
 
 ### `WINE_DISABLE_DXVK`
 
-If set to `0`, use DXVK instead of wined3d for Direct3D. See also
+If set to `1`, use wined3d instead of DXVK for Direct3D. See also
 [Video Routes](../../troubleshooting/video-routes/#dxvk-vs-wine-direct3d).
 
 | Item              | Description                     |

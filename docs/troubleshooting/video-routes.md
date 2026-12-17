@@ -55,7 +55,7 @@ Vulkan Video, so your GPU driver needs to support `VK_KHR_video_decode_h264`.
 
 DXVK is much quicker at passing the frames than the native wine implementation, try it if video routes stutter at 1440p
 or 4K. The only caveat is that you need a GPU and driver that support Vulkan 1.4. These are the minimum driver versions
-for DXVK 3:
+for DXVK 3, from its [driver support](https://github.com/doitsujin/dxvk/wiki/Driver-support) page:
 
 | Driver               | Minimum version |
 |----------------------|-----------------|
