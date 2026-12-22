@@ -27,7 +27,9 @@
         "kennylong.kubernetes-yaml-formatter",
         "ms-azuretools.vscode-containers",
         "redhat.vscode-yaml",
+        "rust-lang.rust-analyzer",
         "streetsidesoftware.code-spell-checker",
+        "tamasfe.even-better-toml",
         "timonwong.shellcheck"
       ],
       "settings": {
@@ -55,7 +57,7 @@
   },
   "postCreateCommand": "nix profile add --profile .nix-profile .#devtools",
   "remoteEnv": {
-    "PATH": "${containerEnv:PATH}:${containerWorkspaceFolder}/.nix-profile/bin"
+    "PATH": "${containerWorkspaceFolder}/.nix-profile/bin:${containerEnv:PATH}"
   },
   "remoteUser": "vscode"
 }
