@@ -94,11 +94,14 @@ msgbox info "Updating image ${IMAGE}:${VERSION}"
 readonly TEMP_CONTAINER_NAME="zwift-push"
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" > /dev/null 2>&1 && pwd)"
 readonly SCRIPT_DIR
+readonly SOURCE_DIR="${SCRIPT_DIR}/../src/container"
 declare -A SCRIPTS_MAP
-SCRIPTS_MAP["/bin/entrypoint"]="${SCRIPT_DIR}/entrypoint.sh"
-SCRIPTS_MAP["/bin/zwift-auth"]="${SCRIPT_DIR}/zwift-auth.sh"
-SCRIPTS_MAP["/bin/update_zwift.sh"]="${SCRIPT_DIR}/update_zwift.sh"
-SCRIPTS_MAP["/bin/run_zwift.sh"]="${SCRIPT_DIR}/run_zwift.sh"
+SCRIPTS_MAP["/etc/pulse/client.conf"]="${SOURCE_DIR}/pulse-client.conf"
+SCRIPTS_MAP["/bin/ZwiftLauncher.exe"]="${SOURCE_DIR}/ZwiftLauncher.exe"
+SCRIPTS_MAP["/bin/entrypoint"]="${SOURCE_DIR}/entrypoint.sh"
+SCRIPTS_MAP["/bin/zwift-auth"]="${SOURCE_DIR}/zwift-auth.sh"
+SCRIPTS_MAP["/bin/update_zwift.sh"]="${SOURCE_DIR}/update_zwift.sh"
+SCRIPTS_MAP["/bin/run_zwift.sh"]="${SOURCE_DIR}/run_zwift.sh"
 readonly SCRIPTS_MAP
 
 ###################################
@@ -190,4 +193,4 @@ export VERSION
 export DONT_UPDATE=1
 export ZWIFT_FG=1
 
-"${SCRIPT_DIR}/zwift.sh" "${@}"
+"${SOURCE_DIR}/zwift.sh" "${@}"

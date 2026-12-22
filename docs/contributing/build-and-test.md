@@ -9,10 +9,9 @@ nav_order: 1
 ## Building the Container Image
 
 ```console
-foo@bar:~$ cd src/container
-foo@bar:~$ podman build -t zwift:dev . # Manually build the image (not recommended)
-foo@bar:~$ ./build-image.sh            # It's recommended to use the build script
-foo@bar:~$ ./update-image.sh           # Or only update the scripts if you already built the image
+foo@bar:~$ podman build -t zwift:dev src/container  # Manually build the image (not recommended)
+foo@bar:~$ ./scripts/build-image.sh                 # It's recommended to use the build script
+foo@bar:~$ ./scripts/update-image.sh                # Or only update the scripts if you already built the image
 ```
 
 ## Testing Changes

@@ -71,6 +71,7 @@ readonly XAUTHORITY="${XAUTHORITY:-}"
 # Initialize script constants
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" > /dev/null 2>&1 && pwd)"
 readonly SCRIPT_DIR
+readonly SOURCE_DIR="${SCRIPT_DIR}/../src/container"
 
 # Initialize CONTAINER_TOOL: Use podman if available
 msgbox info "Looking for container tool"
@@ -184,7 +185,7 @@ cleanup() {
 trap cleanup EXIT
 
 msgbox info "Building image ${IMAGE}"
-if ${CONTAINER_TOOL} build -t "${BUILD_NAME}" "${SCRIPT_DIR}"; then
+if ${CONTAINER_TOOL} build -t "${BUILD_NAME}" "${SOURCE_DIR}"; then
     msgbox ok "Successfully built image ${IMAGE}"
 else
     msgbox error "Failed to build image! 😭"
@@ -219,4 +220,4 @@ export IMAGE
 export DONT_UPDATE=1
 export ZWIFT_FG=1
 
-"${SCRIPT_DIR}/zwift.sh" "${@}"
+"${SOURCE_DIR}/zwift.sh" "${@}"
