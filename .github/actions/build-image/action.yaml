@@ -49,16 +49,16 @@ runs:
     run: |
       # files that when changed require a full rebuild of the image
       declare -a build_files_list=(
-          src/Dockerfile
-          src/update_zwift.sh
+          src/container/Dockerfile
+          src/container/update_zwift.sh
       )
 
       # files that when changed can be updated without needing a full rebuild
       declare -A embedded_files_map=(
-          ["/etc/pulse/client.conf"]="src/pulse-client.conf"
-          ["/bin/entrypoint"]="src/entrypoint.sh"
-          ["/bin/zwift-auth"]="src/zwift-auth.sh"
-          ["/bin/run_zwift.sh"]="src/run_zwift.sh"
+          ["/etc/pulse/client.conf"]="src/container/pulse-client.conf"
+          ["/bin/entrypoint"]="src/container/entrypoint.sh"
+          ["/bin/zwift-auth"]="src/container/zwift-auth.sh"
+          ["/bin/run_zwift.sh"]="src/container/run_zwift.sh"
       )
 
       zwift="$(curl -s "${ZWIFT_VERSION_URL}" | grep -oP 'sversion="\K.*?(?=")' | cut -f 1 -d ' ')"
@@ -157,7 +157,7 @@ runs:
       EMBEDDED_FILES_CHECKSUM: ${{ steps.latest-metadata.outputs.embedded_files_checksum }}
     shell: bash
     run: |
-      docker build -t "${REPO}:build" src/
+      docker build -t "${REPO}:build" src/container/
 
       xvfb-run --auto-servernum --server-args="-ac -screen 0 800x600x24" bash -ec "
           docker run \

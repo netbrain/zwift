@@ -11,13 +11,13 @@ nav_order: 4
 To build the image from scratch, run:
 
 ```console
-foo@bar:~$ ./src/build-image.sh
+foo@bar:~$ ./src/container/build-image.sh
 ```
 
 To only update the scripts in the image, run:
 
 ```console
-foo@bar:~$ ./src/update-image.sh
+foo@bar:~$ ./src/container/update-image.sh
 ```
 
 ## How can I fetch the image from docker hub?

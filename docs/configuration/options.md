@@ -227,7 +227,7 @@ Pin the `zwift.sh` script to a specific version.
 | Config file usage | `SCRIPT_VERSION="cd50c7"`                  |
 
 - To find the commit hashes, look at the zwift script git history on github at:
-  <https://github.com/netbrain/zwift/commits/master/src/zwift.sh>.
+  <https://github.com/netbrain/zwift/commits/master/src/container/zwift.sh>.
 - When using a commit hash, it is enough to specify the first 6 characters. For example to pin to commit
   `cd50c7454268a9bfa5de0e6615eb43b9e080b9b2` it is enough to set `SCRIPT_VERSION="cd50c7"`.
 

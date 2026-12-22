@@ -75,7 +75,7 @@ let
     ) "export PRIVILEGED_CONTAINER=${privilegedContainer}"}
     ${pkgs.lib.optionalString (disableBluetooth != "") "export DISABLE_BLUETOOTH=${disableBluetooth}"}
 
-    ${../src/zwift.sh}
+    ${../src/container/zwift.sh}
   '';
 in
 pkgs.stdenv.mkDerivation {

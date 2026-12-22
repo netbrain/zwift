@@ -55,7 +55,7 @@ jobs:
       uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
       with:
         call: check
-        file: src/Dockerfile
+        file: src/container/Dockerfile
   dockerfile-lint:
     name: Dockerfile - Lint with hadolint
     runs-on: ubuntu-26.04
@@ -67,7 +67,7 @@ jobs:
       uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387 # v3.5.0
       with:
         config: .hadolint.yaml
-        dockerfile: src/Dockerfile
+        dockerfile: src/container/Dockerfile
   github-actions-lint:
     name: Github Actions - Lint with actionlint
     runs-on: ubuntu-26.04

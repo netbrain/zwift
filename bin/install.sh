@@ -64,7 +64,7 @@ readonly SYSTEM_BIN_DIR="/usr/local/bin"
 readonly SYSTEM_SHARE_DIR="/usr/local/share"
 readonly USER_BIN_DIR="${XDG_BIN_HOME:-${HOME}/.local/bin}"
 readonly USER_SHARE_DIR="${XDG_DATA_HOME:-${HOME}/.local/share}"
-readonly ZWIFT_SCRIPT="https://raw.githubusercontent.com/netbrain/zwift/${script_version}/src/zwift.sh"
+readonly ZWIFT_SCRIPT="https://raw.githubusercontent.com/netbrain/zwift/${script_version}/src/container/zwift.sh"
 readonly ZWIFT_LOGO="https://raw.githubusercontent.com/netbrain/zwift/master/bin/Zwift.svg"
 readonly ZWIFT_DESKTOP_ENTRY="https://raw.githubusercontent.com/netbrain/zwift/master/bin/Zwift.desktop"
 

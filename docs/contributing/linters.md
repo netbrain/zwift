@@ -20,7 +20,7 @@ foo@bar:~$ shfmt -d .
 #### Dockerfile
 
 ```console
-foo@bar:~$ hadolint src/Dockerfile
+foo@bar:~$ hadolint src/container/Dockerfile
 ```
 
 #### GitHub Actions

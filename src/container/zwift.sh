@@ -255,7 +255,7 @@ trap cleanup EXIT
 check_script_up_to_date() {
     local remote_sum this_sum
 
-    if ! remote_sum="$(curl -fsSL "https://raw.githubusercontent.com/netbrain/zwift/${SCRIPT_VERSION}/src/zwift.sh" | sha256sum | awk '{print $1}')"; then
+    if ! remote_sum="$(curl -fsSL "https://raw.githubusercontent.com/netbrain/zwift/${SCRIPT_VERSION}/src/container/zwift.sh" | sha256sum | awk '{print $1}')"; then
         msgbox warning "Failed to check latest script version, assuming update is required"
         return 1
     fi
