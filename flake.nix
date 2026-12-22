@@ -50,8 +50,8 @@
         paths = devTools;
       };
 
-      zwift-container = import ./nix/zwift-container-package.nix { inherit pkgs; };
-      nixosModule = import ./nix/module.nix;
+      zwift-container = import ./src/nix/zwift-container-package.nix { inherit pkgs; };
+      nixosModule = import ./src/nix/module.nix;
     in
     {
       nixosModules = {

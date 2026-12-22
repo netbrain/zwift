@@ -75,7 +75,7 @@ let
     ) "export PRIVILEGED_CONTAINER=${privilegedContainer}"}
     ${pkgs.lib.optionalString (disableBluetooth != "") "export DISABLE_BLUETOOTH=${disableBluetooth}"}
 
-    ${../src/container/zwift.sh}
+    ${../container/zwift.sh}
   '';
 in
 pkgs.stdenv.mkDerivation {
@@ -89,7 +89,7 @@ pkgs.stdenv.mkDerivation {
   installPhase = ''
     runHook preInstall
     install -Dm755 ${nixosRun} -T $out/bin/zwift
-    install -Dm644 ${../bin/Zwift.svg} -T $out/share/icons/hicolor/scalable/apps/zwift.svg
+    install -Dm644 ${../../bin/Zwift.svg} -T $out/share/icons/hicolor/scalable/apps/zwift.svg
     runHook postInstall
   '';
 
