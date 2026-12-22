@@ -65,13 +65,6 @@ is_wine_task_running() {
     [[ -n $(wine_task_info "${task_name}" || true) ]]
 }
 
-kill_wine_tasks() {
-    for task in "${@}"; do
-        msgbox debug "Killing wine task '${task}'"
-        wine taskkill /f /im "${task}" > /dev/null 2>&1 || true
-    done
-}
-
 wait_until() {
     local condition="${1:?}"
     local timeout="${2:-20}"
@@ -128,8 +121,7 @@ fi
 ##### Configure Zwift #####
 
 # Create array for zwift arguments
-declare -a zwift_args
-zwift_args=()
+declare -a zwift_args=()
 
 if [[ -n ${ZWIFT_OVERRIDE_RESOLUTION} ]]; then
     msgbox info "Setting Zwift resolution to ${ZWIFT_OVERRIDE_RESOLUTION}."
@@ -165,36 +157,9 @@ trap cleanup EXIT
 ##################################
 ##### Start Zwift using wine #####
 
-# The Zwift launcher is not fully functional in wine:
-# - It cannot show the login page (1)
-# - It cannot launch Zwift (2)
-# - If Zwift itself is started independently, it will automatically start the launcher (3)
-# Workaround for (1):
-# 1. Manually invoke the Zwift API to login and obtain an authentication token using the zwift-auth.sh script
-# 2. Pass the authentication token to ZwiftApp.exe using the --token=... argument
-# Workaround for (2) and (3):
-# 1. Start the launcher ZwiftLauncher.exe in the background using SilentLaunch
-# 2. Obtain the launcher wine process id
-# 3. Use runfromprocess to launch ZwiftApp.exe with the launcher process as parent
-# 4. Kill ZwiftLauncher.exe
-
-msgbox info "Starting Zwift launcher using wine"
-
-if ! wine start /d "${zwift_wine_dir}" ZwiftLauncher.exe SilentLaunch || ! wait_until_wine_task_started ZwiftLauncher.exe; then
-    msgbox error "Failed to start Zwift launcher using wine!"
-    exit 1
-fi
-
-if ! launcher_pid="$(wine_task_pid ZwiftLauncher.exe)"; then
-    msgbox error "Unable to get launcher process id. Did it crash?"
-    exit 1
-fi
-
-msgbox ok "Zwift launcher started using wine"
 msgbox info "Starting Zwift using wine"
 
-declare -a zwift_cmd
-zwift_cmd=(wine start /d "${zwift_wine_dir}" /unix /bin/runfromprocess-rs.exe "${launcher_pid}" ZwiftApp.exe "${zwift_args[@]}")
+declare -a zwift_cmd=(wine start /d "${zwift_wine_dir}" /unix /bin/ZwiftLauncher.exe "${zwift_args[@]}")
 
 if [[ ${ZWIFT_NO_GAMEMODE} -eq 1 ]]; then
     msgbox info "Not using gamemode"
@@ -207,9 +172,6 @@ if ! "${zwift_cmd[@]}" || ! wait_until_wine_task_started ZwiftApp.exe; then
     msgbox error "Failed to start Zwift using wine!"
     exit 1
 fi
-
-msgbox info "Killing Zwift launcher and background tasks"
-kill_wine_tasks ZwiftLauncher.exe ZwiftWindowsCrashHandler.exe
 
 if [[ -d ${ZWIFT_OLD_DATA_DIR} ]]; then
     msgbox error "Zwift is using Documents/Zwift instead of AppData/Local/Zwift as data directory"

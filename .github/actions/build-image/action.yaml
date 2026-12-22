@@ -51,6 +51,7 @@ runs:
       declare -a build_files_list=(
           src/container/Dockerfile
           src/container/update_zwift.sh
+          src/launcher/main.rs
       )
 
       # files that when changed can be updated without needing a full rebuild
@@ -146,6 +147,9 @@ runs:
           fi
           echo ""
       } >> "${GITHUB_STEP_SUMMARY}"
+  - name: Install nix
+    if: ${{ steps.check.outputs.rebuild_image == '1' }}
+    uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
   - name: Build image
     if: ${{ steps.check.outputs.rebuild_image == '1' }}
     env:
@@ -157,7 +161,8 @@ runs:
       EMBEDDED_FILES_CHECKSUM: ${{ steps.latest-metadata.outputs.embedded_files_checksum }}
     shell: bash
     run: |
-      docker build -t "${REPO}:build" src/container/
+      nix develop -c cargo build --release
+      docker build --build-context launcher=target/x86_64-pc-windows-gnu/release -t "${REPO}:build" src/container/
 
       xvfb-run --auto-servernum --server-args="-ac -screen 0 800x600x24" bash -ec "
           docker run \

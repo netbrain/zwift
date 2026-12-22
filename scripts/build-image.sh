@@ -72,6 +72,8 @@ readonly XAUTHORITY="${XAUTHORITY:-}"
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" > /dev/null 2>&1 && pwd)"
 readonly SCRIPT_DIR
 readonly SOURCE_DIR="${SCRIPT_DIR}/../src/container"
+readonly LAUNCHER_DIR="${SCRIPT_DIR}/../target/x86_64-pc-windows-gnu/release"
+readonly LAUNCHER_EXE="${LAUNCHER_DIR}/ZwiftLauncher.exe"
 
 # Initialize CONTAINER_TOOL: Use podman if available
 msgbox info "Looking for container tool"
@@ -103,6 +105,14 @@ else
     readonly IMAGE="netbrain/zwift"
 fi
 msgbox info "Image will be called ${IMAGE}"
+
+# Check if ZwiftLauncher.exe has been built
+if [[ -f ${LAUNCHER_EXE} ]]; then
+    msgbox debug "Found ZwiftLauncher.exe at ${LAUNCHER_EXE}"
+else
+    msgbox error "ZwiftLauncher.exe not found, run ${SCRIPT_DIR}/build-launcher.sh to build it"
+    exit 1
+fi
 
 ###############################
 ##### Basic configuration #####
@@ -184,7 +194,7 @@ cleanup() {
 trap cleanup EXIT
 
 msgbox info "Building image ${IMAGE}"
-if ${CONTAINER_TOOL} build -t "${BUILD_NAME}" "${SOURCE_DIR}"; then
+if ${CONTAINER_TOOL} build --build-context "launcher=${LAUNCHER_DIR}" -t "${BUILD_NAME}" "${SOURCE_DIR}"; then
     msgbox ok "Successfully built image ${IMAGE}"
 else
     msgbox error "Failed to build image! 😭"

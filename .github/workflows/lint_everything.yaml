@@ -55,7 +55,8 @@ jobs:
       uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
       with:
         call: check
-        file: src/container/Dockerfile
+        context: src/container/
+        build-contexts: launcher=.
   dockerfile-lint:
     name: Dockerfile - Lint with hadolint
     runs-on: ubuntu-26.04
@@ -175,3 +176,20 @@ jobs:
     - name: Check yaml files for errors
       shell: bash
       run: yamllint .
+  zwift-launcher-lint:
+    name: Zwift Launcher - Lint with cargo
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    strategy:
+      matrix:
+        BUILD_TARGET:
+        - dev
+        - release
+    steps:
+    - name: Checkout repository code
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - name: Check Rust profile "${{ matrix.BUILD_TARGET }}"
+      env:
+        BUILD_TARGET: ${{ matrix.BUILD_TARGET }}
+      shell: bash
+      run: cargo check --profile "${BUILD_TARGET}"

@@ -95,13 +95,20 @@ readonly TEMP_CONTAINER_NAME="zwift-push"
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" > /dev/null 2>&1 && pwd)"
 readonly SCRIPT_DIR
 readonly SOURCE_DIR="${SCRIPT_DIR}/../src/container"
+readonly LAUNCHER_DIR="${SCRIPT_DIR}/../target/x86_64-pc-windows-gnu/release"
+readonly LAUNCHER_EXE="${LAUNCHER_DIR}/ZwiftLauncher.exe"
 declare -A SCRIPTS_MAP
 SCRIPTS_MAP["/etc/pulse/client.conf"]="${SOURCE_DIR}/pulse-client.conf"
-SCRIPTS_MAP["/bin/ZwiftLauncher.exe"]="${SOURCE_DIR}/ZwiftLauncher.exe"
 SCRIPTS_MAP["/bin/entrypoint"]="${SOURCE_DIR}/entrypoint.sh"
 SCRIPTS_MAP["/bin/zwift-auth"]="${SOURCE_DIR}/zwift-auth.sh"
 SCRIPTS_MAP["/bin/update_zwift.sh"]="${SOURCE_DIR}/update_zwift.sh"
 SCRIPTS_MAP["/bin/run_zwift.sh"]="${SOURCE_DIR}/run_zwift.sh"
+if [[ -f ${LAUNCHER_EXE} ]]; then
+    msgbox debug "Found ZwiftLauncher.exe at ${LAUNCHER_EXE}"
+    SCRIPTS_MAP["/bin/ZwiftLauncher.exe"]="${LAUNCHER_EXE}"
+else
+    msgbox info "ZwiftLauncher.exe not found, run ${SCRIPT_DIR}/build-launcher.sh to build it"
+fi
 readonly SCRIPTS_MAP
 
 ###################################
