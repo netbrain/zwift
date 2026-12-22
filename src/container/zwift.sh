@@ -206,8 +206,7 @@ fi
 
 # Print all parameters
 msgbox debug "Script was invoked with the following parameters:"
-declare -a parameters_to_print
-parameters_to_print=(
+declare -a parameters_to_print=(
     DEBUG VERBOSITY CONTAINER_TOOL IMAGE VERSION SCRIPT_VERSION DEFERRED_UPDATE DONT_UPDATE DONT_CLEAN DRYRUN INTERACTIVE
     CONTAINER_EXTRA_ARGS ZWIFT_RIDER ZWIFT_USERNAME ZWIFT_PASSWORD ZWIFT_WORKOUT_DIR ZWIFT_ACTIVITY_DIR ZWIFT_LOG_DIR
     ZWIFT_SCREENSHOTS_DIR ZWIFT_OVERRIDE_GRAPHICS ZWIFT_OVERRIDE_RESOLUTION ZWIFT_FG ZWIFT_NO_GAMEMODE
@@ -405,16 +404,13 @@ else
 fi
 
 # Create array for container environment variables
-declare -a container_env_vars
-container_env_vars=()
+declare -a container_env_vars=()
 
 # Create array for container arguments
-declare -a container_args
-container_args=()
+declare -a container_args=()
 
 # Create array for entrypoint arguments
-declare -a entrypoint_args
-entrypoint_args=()
+declare -a entrypoint_args=()
 
 # Initialize user ids
 # Keep host supplementary groups (e.g. video/render) so GPU devices stay
@@ -802,8 +798,7 @@ fi
 ###########################
 ##### Start container #####
 
-declare -a container_command
-container_command=("${CONTAINER_TOOL}" run "${container_args[@]}" "${IMAGE}:${VERSION}" "${entrypoint_args[@]}")
+declare -a container_command=("${CONTAINER_TOOL}" run "${container_args[@]}" "${IMAGE}:${VERSION}" "${entrypoint_args[@]}")
 
 # Print the exact command that would be executed
 

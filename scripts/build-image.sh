@@ -108,8 +108,7 @@ msgbox info "Image will be called ${IMAGE}"
 ##### Basic configuration #####
 
 # Create array for container arguments
-declare -a container_args
-container_args=(
+declare -a container_args=(
     -it
     --network bridge
     --name "${TEMP_CONTAINER_NAME}"
