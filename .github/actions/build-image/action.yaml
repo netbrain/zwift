@@ -162,7 +162,7 @@ runs:
       EMBEDDED_FILES_CHECKSUM: ${{ steps.latest-metadata.outputs.embedded_files_checksum }}
     shell: bash
     run: |
-      nix develop -c cargo build --release
+      nix develop -c cargo build --release --bin ZwiftLauncher
       docker build --build-context launcher=target/x86_64-pc-windows-gnu/release -t "${REPO}:build" src/container/
 
       xvfb-run --auto-servernum --server-args="-ac -screen 0 800x600x24" bash -ec "

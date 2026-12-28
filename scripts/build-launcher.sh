@@ -17,7 +17,7 @@ print_header "Preparing to build ZwiftLauncher.exe"
 ###################################
 ##### Build ZwiftLauncher.exe #####
 
-if cargo build --release; then
+if cargo build --release --bin ZwiftLauncher; then
     msgbox ok "Successfully built ZwiftLauncher.exe"
 else
     msgbox error "Failed to build ZwiftLauncher.exe"
