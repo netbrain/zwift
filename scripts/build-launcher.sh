@@ -17,6 +17,8 @@ print_header "Preparing to build ZwiftLauncher.exe"
 ###################################
 ##### Build ZwiftLauncher.exe #####
 
+cd "${SCRIPT_DIR}/.." || exit 1
+
 if cargo build --release --bin ZwiftLauncher; then
     msgbox ok "Successfully built ZwiftLauncher.exe"
 else
