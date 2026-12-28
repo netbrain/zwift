@@ -49,19 +49,23 @@ readonly PROJECT_ROOT="${SCRIPT_DIR}/.."
 readonly SOURCE_DIR="${PROJECT_ROOT}/src/container"
 readonly LAUNCHER_DIR="${PROJECT_ROOT}/target/x86_64-pc-windows-gnu/release"
 readonly LAUNCHER_EXE="${LAUNCHER_DIR}/ZwiftLauncher.exe"
+
+# Check if ZwiftLauncher.exe has been built
+if [[ -f ${LAUNCHER_EXE} ]]; then
+    msgbox debug "Found ZwiftLauncher.exe at ${LAUNCHER_EXE}"
+else
+    msgbox error "ZwiftLauncher.exe not found, run ${SCRIPT_DIR}/build-launcher.sh to build it"
+    exit 1
+fi
+
 declare -A SCRIPTS_MAP=(
     ["/etc/pulse/client.conf"]="${SOURCE_DIR}/pulse-client.conf"
     ["/bin/entrypoint"]="${SOURCE_DIR}/entrypoint.sh"
     ["/bin/zwift-auth"]="${SOURCE_DIR}/zwift-auth.sh"
     ["/bin/update_zwift.sh"]="${SOURCE_DIR}/update_zwift.sh"
     ["/bin/run_zwift.sh"]="${SOURCE_DIR}/run_zwift.sh"
+    ["/bin/ZwiftLauncher.exe"]="${LAUNCHER_EXE}"
 )
-if [[ -f ${LAUNCHER_EXE} ]]; then
-    msgbox debug "Found ZwiftLauncher.exe at ${LAUNCHER_EXE}"
-    SCRIPTS_MAP["/bin/ZwiftLauncher.exe"]="${LAUNCHER_EXE}"
-else
-    msgbox info "ZwiftLauncher.exe not found, run ${SCRIPT_DIR}/build-launcher.sh to build it"
-fi
 readonly SCRIPTS_MAP
 
 ##########################################
@@ -94,7 +98,8 @@ for container_path in "${!SCRIPTS_MAP[@]}"; do
     if ${CONTAINER_TOOL} cp "${host_path}" "${TEMP_CONTAINER_NAME}:${container_path}"; then
         msgbox ok "Copied ${host_path#"${PROJECT_ROOT}"} to ${container_path} in temporary container"
     else
-        msgbox warning "Failed to copy ${host_path#"${PROJECT_ROOT}"} to ${container_path} in temporary container"
+        msgbox error "Failed to copy ${host_path#"${PROJECT_ROOT}"} to ${container_path} in temporary container"
+        exit 1
     fi
 done
 
