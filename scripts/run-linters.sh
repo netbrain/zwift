@@ -21,19 +21,21 @@ declare -A linters=(
     ["cargo check (dev)"]="cargo check --profile dev"
     ["cargo check (release)"]="cargo check --profile release"
     ["cspell"]="cspell"
-    ["docker check"]="docker buildx build --build-context launcher=. --call check ${SCRIPT_DIR}/../src/container/"
-    ["hadolint"]="hadolint ${SCRIPT_DIR}/../src/container/Dockerfile"
+    ["docker check"]="docker buildx build --build-context launcher=. --call check src/container/"
+    ["hadolint"]="hadolint src/container/Dockerfile"
     ["jactionlint"]="jactionlint"
     ["markdownlint-cli2"]="markdownlint-cli2"
     ["nil"]="nil diagnostics -- *.nix"
     ["nixfmt"]="treefmt -f nixfmt --ci"
-    ["shellcheck"]="find ${SCRIPT_DIR}/.. -path ./.git -prune -o -name *.sh -exec shellcheck {} +"
-    ["shfmt"]="shfmt -d ${SCRIPT_DIR}/.."
+    ["shellcheck"]="find . -path ./.git -prune -o -name *.sh -exec shellcheck {} +"
+    ["shfmt"]="shfmt -d ."
     ["yamllint"]="yamllint ."
 )
 
 ###########################
 ##### Run all linters #####
+
+cd "${SCRIPT_DIR}/.." || exit 1
 
 exit_code=0
 
