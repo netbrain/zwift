@@ -55,11 +55,6 @@ wine_task_info() {
     wine tasklist /fo list /fi "IMAGENAME eq ${task_name}"
 }
 
-wine_task_pid() {
-    local task_name="${1:?}"
-    wine_task_info "${task_name}" | grep -m1 -Po '^PID:[\t ]*\K[0-9]+'
-}
-
 is_wine_task_running() {
     local task_name="${1:?}"
     [[ -n $(wine_task_info "${task_name}" || true) ]]
