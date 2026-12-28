@@ -51,6 +51,7 @@ runs:
       declare -a build_files_list=(
           src/container/Dockerfile
           src/container/update_zwift.sh
+          src/launcher/Cargo.toml
           src/launcher/main.rs
       )
 
