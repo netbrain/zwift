@@ -152,6 +152,18 @@ trap cleanup EXIT
 ##################################
 ##### Start Zwift using wine #####
 
+# The official Zwift launcher often breaks in wine, mostly because it uses webview2 to show its content.
+# - If the webview2 content fails to render, there is no login page (1)
+# - If there is no login page, the button to launch Zwift is also not reachable (2)
+# - If Zwift itself is started independently, it will automatically start the launcher (3)
+# Workaround for (1):
+# - Manually invoke the Zwift API to login and obtain an authentication token using the zwift-auth.sh script
+# - Pass the authentication token to ZwiftApp.exe using the --token=... argument
+# Workaround for (2) and (3):
+# - Use our custom launcher that is also called ZwiftLauncher.exe to trick ZwiftApp.exe into believing it is
+#   launched using the official launcher
+# - Foward any arguments passed to our custom launcher to ZwiftApp.exe so the login token can be passed to it
+
 msgbox info "Starting Zwift using wine"
 
 declare -a zwift_cmd=(wine start /d "${zwift_wine_dir}" /unix /bin/ZwiftLauncher.exe "${zwift_args[@]}")
