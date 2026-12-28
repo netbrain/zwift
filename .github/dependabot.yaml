@@ -14,8 +14,17 @@ updates:
     documentation-site:
       patterns:
       - '*'
+- package-ecosystem: cargo
+  directory: /
+  schedule:
+    interval: weekly
+    day: sunday
+    time: !!str 05:17
+    timezone: UTC
+  cooldown:
+    default-days: 7
 - package-ecosystem: docker
-  directory: /src
+  directory: /src/container
   schedule:
     interval: weekly
     day: sunday
