@@ -46,7 +46,7 @@ msgbox info "Updating image ${IMAGE}:${VERSION}"
 # Initialize script constants
 readonly TEMP_CONTAINER_NAME="zwift-push"
 readonly PROJECT_ROOT="${SCRIPT_DIR}/.."
-readonly SOURCE_DIR="${PROJECT_ROOT}/src/container"
+readonly SOURCE_DIR="${PROJECT_ROOT}/src"
 readonly LAUNCHER_DIR="${PROJECT_ROOT}/target/x86_64-pc-windows-gnu/release"
 readonly LAUNCHER_EXE="${LAUNCHER_DIR}/ZwiftLauncher.exe"
 
@@ -59,11 +59,11 @@ else
 fi
 
 declare -A SCRIPTS_MAP=(
-    ["/etc/pulse/client.conf"]="${SOURCE_DIR}/pulse-client.conf"
-    ["/bin/entrypoint"]="${SOURCE_DIR}/entrypoint.sh"
-    ["/bin/zwift-auth"]="${SOURCE_DIR}/zwift-auth.sh"
-    ["/bin/update_zwift.sh"]="${SOURCE_DIR}/update_zwift.sh"
-    ["/bin/run_zwift.sh"]="${SOURCE_DIR}/run_zwift.sh"
+    ["/etc/pulse/client.conf"]="${SOURCE_DIR}/container/pulse-client.conf"
+    ["/bin/entrypoint"]="${SOURCE_DIR}/container/entrypoint.sh"
+    ["/bin/zwift-auth"]="${SOURCE_DIR}/container/zwift-auth.sh"
+    ["/bin/update_zwift.sh"]="${SOURCE_DIR}/container/update_zwift.sh"
+    ["/bin/run_zwift.sh"]="${SOURCE_DIR}/container/run_zwift.sh"
     ["/bin/ZwiftLauncher.exe"]="${LAUNCHER_EXE}"
 )
 readonly SCRIPTS_MAP

@@ -17,7 +17,7 @@ foo@bar:~$ ./scripts/update-image.sh    # Or only update the scripts if you alre
 ## Testing Changes
 
 ```console
-foo@bar:~$ cd src/container
+foo@bar:~$ cd src
 foo@bar:~$ DRYRUN="1" ./zwift.sh        # Print the container command instead of launching Zwift
 foo@bar:~$ ZWIFT_FG="1" ./zwift.sh      # Start Zwift in the foreground to see all output
 foo@bar:~$ INTERACTIVE="1" ./zwift.sh   # Open an interactive shell instead of launching Zwift

@@ -23,7 +23,7 @@ readonly DISPLAY="${DISPLAY:-}"
 readonly XAUTHORITY="${XAUTHORITY:-}"
 
 # Initialize script constants
-readonly SOURCE_DIR="${SCRIPT_DIR}/../src/container"
+readonly SOURCE_DIR="${SCRIPT_DIR}/../src"
 readonly LAUNCHER_DIR="${SCRIPT_DIR}/../target/x86_64-pc-windows-gnu/release"
 readonly LAUNCHER_EXE="${LAUNCHER_DIR}/ZwiftLauncher.exe"
 
@@ -138,7 +138,7 @@ cleanup() {
 trap cleanup EXIT
 
 msgbox info "Building image ${IMAGE}"
-if ${CONTAINER_TOOL} build --build-context "launcher=${LAUNCHER_DIR}" -t "${BUILD_NAME}" "${SOURCE_DIR}"; then
+if ${CONTAINER_TOOL} build --build-context "launcher=${LAUNCHER_DIR}" -t "${BUILD_NAME}" "${SOURCE_DIR}/container/"; then
     msgbox ok "Successfully built image ${IMAGE}"
 else
     msgbox error "Failed to build image! 😭"
