@@ -14,6 +14,10 @@ foo@bar:~$ ./scripts/build-image.sh     # It's recommended to use the build scri
 foo@bar:~$ ./scripts/update-image.sh    # Or only update the scripts if you already built the image
 ```
 
+{: .important }
+The `build-image.sh` and `update-image.sh` scripts expect that `ZwiftLauncher.exe` is already built. To build
+`ZwiftLauncher.exe`, run the `build-launcher.sh` script.
+
 ## Testing Changes
 
 ```console
