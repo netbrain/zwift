@@ -19,7 +19,18 @@ print_header "Preparing to build ZwiftLauncher.exe"
 
 cd "${SCRIPT_DIR}/.." || exit 1
 
-if cargo build --locked --release --bin ZwiftLauncher; then
+if rust_version="$(toml get -r rust-toolchain.toml toolchain.channel)"; then
+    msgbox debug "Using Rust version ${rust_version}"
+else
+    msgbox error "Failed to retrieve Rust version from rust-toolchain.toml"
+    exit 1
+fi
+
+if docker build \
+    --file rust-build.Dockerfile \
+    --build-arg "RUST_VERSION=${rust_version}" \
+    --output type=local,dest=target/x86_64-pc-windows-gnu/release \
+    .; then
     msgbox ok "Successfully built ZwiftLauncher.exe"
 else
     msgbox error "Failed to build ZwiftLauncher.exe"

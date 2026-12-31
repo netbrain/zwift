@@ -163,21 +163,8 @@ jobs:
     - name: Check nix develop
       shell: bash
       run: nix develop -c true
-  yaml-lint:
-    name: Yaml - Lint with yamllint
-    runs-on: ubuntu-26.04
-    timeout-minutes: 5
-    steps:
-    - name: Checkout repository code
-      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-    - name: Install yamllint
-      shell: bash
-      run: sudo apt-get update && sudo apt-get install -y yamllint
-    - name: Check yaml files for errors
-      shell: bash
-      run: yamllint .
-  zwift-launcher-lint:
-    name: Zwift Launcher - Lint with cargo
+  rust-lint:
+    name: Rust - Lint with cargo
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     strategy:
@@ -193,3 +180,28 @@ jobs:
         BUILD_TARGET: ${{ matrix.BUILD_TARGET }}
       shell: bash
       run: cargo check --profile "${BUILD_TARGET}"
+  rust-dockerfile-lint:
+    name: Rust - Lint Dockerfile with hadolint
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+    - name: Checkout repository code
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - name: Check Dockerfile for errors
+      uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387 # v3.5.0
+      with:
+        config: .hadolint.yaml
+        dockerfile: rust-build.Dockerfile
+  yaml-lint:
+    name: Yaml - Lint with yamllint
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+    - name: Checkout repository code
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - name: Install yamllint
+      shell: bash
+      run: sudo apt-get update && sudo apt-get install -y yamllint
+    - name: Check yaml files for errors
+      shell: bash
+      run: yamllint .

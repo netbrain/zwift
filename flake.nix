@@ -43,6 +43,7 @@
         # Utilities
         curl
         jq
+        toml-cli
 
         # Rust
         rustup

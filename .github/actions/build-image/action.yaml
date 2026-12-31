@@ -22,12 +22,17 @@ outputs:
 runs:
   using: composite
   steps:
-  - name: Install mingw cross-compiler
-    shell: bash
-    run: sudo apt-get update && sudo apt-get install -y gcc-mingw-w64-x86-64
   - name: Build ZwiftLauncher.exe
     shell: bash
-    run: cargo build --locked --release --bin ZwiftLauncher
+    run: |
+      rust_version="$(python3 -c \
+          'import tomllib; print(tomllib.load(open("rust-toolchain.toml", "rb"))["toolchain"]["channel"])'
+      )"
+      docker build \
+          --file rust-build.Dockerfile \
+          --build-arg "RUST_VERSION=${rust_version}" \
+          --output type=local,dest=target/x86_64-pc-windows-gnu/release \
+          .
   - name: Gather image metadata
     id: bundled-metadata
     env:
