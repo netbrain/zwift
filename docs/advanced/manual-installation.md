@@ -8,16 +8,27 @@ nav_order: 4
 
 ## How can I build the image myself?
 
+### Build ZwiftLauncher.exe
+
+Both the `build-image.sh` and the `update-image.sh` scripts expect that `ZwiftLauncher.exe` exists. To build our custom Zwift
+launcher, run:
+
+```console
+foo@bar:~$ ./scripts/build-launcher.sh
+```
+
+### Build the image
+
 To build the image from scratch, run:
 
 ```console
-foo@bar:~$ ./src/build-image.sh
+foo@bar:~$ ./scripts/build-image.sh
 ```
 
 To only update the scripts in the image, run:
 
 ```console
-foo@bar:~$ ./src/update-image.sh
+foo@bar:~$ ./scripts/update-image.sh
 ```
 
 ## How can I fetch the image from docker hub?

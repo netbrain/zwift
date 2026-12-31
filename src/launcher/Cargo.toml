@@ -1,0 +1,16 @@
+[package]
+name = "ZwiftLauncher"
+version = "0.1.0"
+authors = ["glennvl"]
+description = "Bypass Zwift launcher"
+readme = "README.md"
+repository = "https://github.com/netbrain/zwift"
+edition = "2024"
+license = "Unlicense"
+
+[dependencies]
+anyhow = "1.0"
+
+[[bin]]
+name = "ZwiftLauncher"
+path = "main.rs"

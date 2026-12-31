@@ -17,10 +17,10 @@ To add a new configuration option, follow the steps below:
    - `docs/advanced/nixos.md`
      - Add the option to the example configuration
 2. Add the option to the nix flake
-   - `nix/module.nix`
+   - `src/nix/module.nix`
      - Declare the option in `options.programs.zwift`
      - Add the option to `environment.systemPackages`
-   - `nix/zwift-container-package.nix`
+   - `src/nix/zwift-container-package.nix`
      - Add the option to the arguments list at the top
      - Add the option to the shell script builder in `nixosRun`
 3. Implement the new option in `src/zwift.sh`

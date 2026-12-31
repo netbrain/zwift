@@ -1,22 +1,5 @@
 ARG DEBIAN_VERSION=trixie
 
-FROM rust:1.100.1-slim-trixie AS build-runfromprocess
-
-ARG RUNFROMPROCESS_VERSION=a3d003c07d1bd11ff93c4cac96d2c3aa5deb8471
-
-# Install prerequisites
-# - mingw to cross-compile for windows
-# - rust cross-compiler for windows
-RUN DEBIAN_FRONTEND="noninteractive" apt-get update \
- && DEBIAN_FRONTEND="noninteractive" apt-get install --no-install-recommends -y g++-mingw-w64-x86-64 \
- && rm -rf /var/lib/apt/lists/* \
- && rustup target add x86_64-pc-windows-gnu
-
-# Build runfromprocess
-WORKDIR /usr/src
-ADD https://github.com/quietvoid/runfromprocess-rs.git#${RUNFROMPROCESS_VERSION} .
-RUN cargo build --target x86_64-pc-windows-gnu --release
-
 FROM debian:${DEBIAN_VERSION}-slim AS wine-base
 
 # Wine
@@ -137,6 +120,8 @@ COPY --chmod=755 entrypoint.sh /bin/entrypoint
 COPY --chmod=755 update_zwift.sh /bin/update_zwift.sh
 COPY --chmod=755 run_zwift.sh /bin/run_zwift.sh
 COPY --chmod=755 zwift-auth.sh /bin/zwift-auth
-COPY --from=build-runfromprocess /usr/src/target/x86_64-pc-windows-gnu/release/runfromprocess-rs.exe /bin/runfromprocess-rs.exe
+
+# hadolint ignore=DL3022 # https://github.com/hadolint/hadolint/issues/830
+COPY --from=launcher ZwiftLauncher.exe /bin/ZwiftLauncher.exe
 
 ENTRYPOINT ["entrypoint"]

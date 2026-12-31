@@ -47,6 +47,7 @@ The development shell includes all tools used in CI:
 
 | Tool                | Purpose                         |
 |---------------------|---------------------------------|
+| `cargo`             | Rust compilation and linting    |
 | `cspell`            | Spell checking                  |
 | `dependabot`        | Dependabot CLI                  |
 | `gh`                | GitHub CLI                      |

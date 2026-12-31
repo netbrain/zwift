@@ -43,6 +43,10 @@
         # Utilities
         curl
         jq
+
+        # Rust
+        rustup
+        pkgsCross.mingw-msvcrt-x86_64.stdenv.cc
       ];
 
       devToolsEnv = pkgs.buildEnv {
@@ -50,8 +54,8 @@
         paths = devTools;
       };
 
-      zwift-container = import ./nix/zwift-container-package.nix { inherit pkgs; };
-      nixosModule = import ./nix/module.nix;
+      zwift-container = import ./src/nix/zwift-container-package.nix { inherit pkgs; };
+      nixosModule = import ./src/nix/module.nix;
     in
     {
       nixosModules = {
@@ -61,6 +65,7 @@
 
       devShells.${system}.default = pkgs.mkShell {
         packages = devTools;
+        CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUSTFLAGS = "-L native=${pkgs.pkgsCross.mingw-msvcrt-x86_64.windows.pthreads}/lib";
       };
 
       packages.${system} = {

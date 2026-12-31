@@ -1,0 +1,5 @@
+[build]
+target = "x86_64-pc-windows-gnu"
+
+[env]
+SOURCE_DATE_EPOCH = "0"
