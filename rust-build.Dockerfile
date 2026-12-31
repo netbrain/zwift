@@ -1,6 +1,6 @@
-ARG RUST_VERSION=1
+ARG RUST_VERSION
 
-FROM rust:${RUST_VERSION}-slim-trixie AS build
+FROM rust:${RUST_VERSION:?}-slim-trixie AS build
 
 ENV DEBIAN_FRONTEND=noninteractive
 
