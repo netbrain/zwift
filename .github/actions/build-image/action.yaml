@@ -22,13 +22,12 @@ outputs:
 runs:
   using: composite
   steps:
-  - name: Install toml parser
-    shell: bash
-    run: sudo apt-get update && sudo apt-get install -y toml-cli
   - name: Build ZwiftLauncher.exe
     shell: bash
     run: |
-      rust_version="$(toml get -c rust-toolchain.toml toolchain.channel)"
+      rust_version="$(python3 -c \
+          'import tomllib; print(tomllib.load(open("rust-toolchain.toml", "rb"))["toolchain"]["channel"])'
+      )"
       docker build \
           --file rust-build.Dockerfile \
           --build-arg "RUST_VERSION=${rust_version}" \
