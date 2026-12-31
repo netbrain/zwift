@@ -20,7 +20,7 @@ jobs:
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     - name: Install bash language tools
       shell: bash
-      run: sudo apt-get install -y shellcheck
+      run: sudo apt-get update && sudo apt-get install -y shellcheck
     - name: Check bash scripts for errors and warnings
       shell: bash
       run: find . -path ./.git -prune -o -name "*.sh" -exec shellcheck {} +
@@ -172,7 +172,7 @@ jobs:
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     - name: Install yamllint
       shell: bash
-      run: sudo apt-get install -y yamllint
+      run: sudo apt-get update && sudo apt-get install -y yamllint
     - name: Check yaml files for errors
       shell: bash
       run: yamllint .
